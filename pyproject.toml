@@ -1,6 +1,6 @@
 [project]
 name = "ai-engineering-rail"
-version = "0.8.0"
+version = "0.8.1"
 description = "Five engineering skills with host-selected models, deterministic checks and independent language packs"
 readme = "README.md"
 requires-python = ">=3.12"

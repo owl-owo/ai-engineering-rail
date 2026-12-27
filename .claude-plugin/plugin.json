@@ -1,6 +1,6 @@
 {
   "name": "ai-engineering-rail",
-  "version": "0.8.0",
+  "version": "0.8.1",
   "description": "Five engineering skills with host-selected models, deterministic checks and independent language packs",
   "author": {
     "name": "owl-owo"

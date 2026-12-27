@@ -1,8 +1,12 @@
 # ai-engineering-rail 任务看板
 
-> v0.8 同错连续 3 次或累计失败 8 次移入 Blocked。
+> v0.8.1 同错连续 3 次或累计失败 8 次移入 Blocked。
+
+> **v0.8.1 交付记录**　R01～R09 已完成。基线为 `b87fd6f`，执行与验收规则见 `b426db3`，规则维护与等价性核对见 `b4529de`。按[规则场景](../docs/rule-scenarios.md)核对五个 Skill 和按需引用。已复核独立出题的可见范围、六维评审、跳过与退出码 2 的不同处理、规则迁移后独立入口的覆盖。
 >
-> v0.8 已验收。隔离 HOME 验证三端安装、升级、重装和卸载。无解锁标记的干净副本通过全部六项门禁，pytest 53/53。示例通过 CTest 1/1、Vitest 3/3。M5 仅交付[流程文档](../docs/M5-evaluation.md)。
+> **实测**　在插件根目录运行 `uv lock --check --offline`、`git diff --check`。隔离副本无解锁标记，运行 `bash scripts/gate_check.sh` 六关通过，pytest 58/58，退出码均为 0。R05 临时仓库中工作树通过时，旧暂存快照退出 1，重新暂存修复后新快照退出 0。
+>
+> **限制**　其余语义场景为规则文本走查，宿主实际触发率、遵循率和 Token 成本未知。未发生任务熔断。后续按 [M5](../docs/M5-evaluation.md) 做行为对照评测。
 
 ## Todo
 
@@ -11,6 +15,36 @@
 ## Blocked
 
 ## Done
+- **`R01` 单卡上下文隔离** `[tier: medium | route: single | scope: skills/run/SKILL.md | depends: none]`
+  - 边界：限定交接材料，保留必要的前置证据。
+  - AC：切换卡时能识别过期假设、无关历史和范围外修改。
+- **`R02` 高风险卡独立红绿验证** `[tier: high | route: single | scope: skills/run/references/red-green.md | depends: R01]`
+  - 边界：隔离出题与实现，明确争议和冻结处理。
+  - AC：出题者看过实现、环境报错、未跟踪测试被替换均不能算独立验证通过。
+- **`R03` 六维语义评审** `[tier: high | route: single | scope: skills/review/SKILL.md | depends: R02]`
+  - 边界：保留三套语言清单，恢复通用评审维度。
+  - AC：能识别多余配置、越界、越权、部分失败、弱断言和双份规则。
+- **`R04` 评审证据与结论** `[tier: high | route: single | scope: skills/review/SKILL.md | depends: R03]`
+  - 边界：独立评审同样报告检查范围和未运行项。
+  - AC：区别工具退出 2 与 INCOMPLETE，缺必查项或漏审不得 PASS。
+- **`R05` 每笔提交独立验收** `[tier: high | route: single | scope: skills/commit/SKILL.md | depends: R04]`
+  - 边界：按实际暂存快照验收，保护用户工作。
+  - AC：工作树通过而暂存快照失败时阻止提交，中间提交失败时重新分组。
+- **`R06` 最小化项目接入** `[tier: medium | route: single | scope: skills/init/SKILL.md | depends: R05]`
+  - 边界：限定新增规则，复用业务配置。
+  - AC：遇到已有 Makefile 和本机软链接时不覆盖、不误提交。
+- **`R07` 规则来源与复盘** `[tier: medium | route: single | scope: skills/prune/SKILL.md,skills/prune/README.md | depends: R06]`
+  - 边界：记录来源、适用边界和替代证据。
+  - AC：单项目经验留在项目内，静态检查仅覆盖一半时保留剩余职责。
+- **`R08` 里程碑交付模板** `[tier: medium | route: single | scope: skills/run/SKILL.md,skills/run/references | depends: R07]`
+  - 边界：补全异常、成本、风险与交接。
+  - AC：模板可从 Skill 直接定位，缺失成本标为未知，保留错误指纹。
+- **`R09` 删改前的行为等价性核对** `[tier: high | route: single | scope: skills/prune,docs,README.md,README.en.md,plugin.json,.claude-plugin,pyproject.toml,uv.lock,kanban | depends: R08]`
+  - 边界：保护关键判断，更新版本和验收入口。
+  - AC：逐条检查五问与反例，核对参考链接和版本，运行全量门禁。
+
+> v0.8 已验收。隔离 HOME 验证三端安装、升级、重装和卸载。无解锁标记的干净副本通过全部六项门禁，pytest 53/53。示例通过 CTest 1/1、Vitest 3/3。M5 仅交付[流程文档](../docs/M5-evaluation.md)。
+
 - **`V08-01` 从任务校验中移除模型策略** `[tier: high | route: single | scope: scripts/route_check.py,tests | depends: none]`
   - 边界：保留看板校验，移除选模、配额链和切换策略。禁止依赖宿主 YAML。
   - AC：`uv run pytest -q tests/test_dispatch.py`。无配置与损坏的旧配置给出相同结果。依赖、并发上限和父子目录冲突仍可拦截。

@@ -1,13 +1,14 @@
 [English](README.en.md)
 
-![ai-engineering-rail v0.8](assets/readme/hero-zh.svg)
+![ai-engineering-rail v0.8.1](assets/readme/hero-zh.svg)
 
-# ai-engineering-rail v0.8
+# ai-engineering-rail v0.8.1
 
 为 Antigravity、Claude Code 与 Codex CLI 提供五个工程 Skill。宿主选模型，Rail 在本地检查代码与任务边界。运行时 Python 脚本只依赖标准库，项目仍需相应的编译器、检查工具和测试框架。
 
 ## 深入了解 Rail
 
+- [v0.8.1 规则验收场景](docs/rule-scenarios.md) 用反例检查单卡交接、独立出题、六维评审、逐笔提交和规则删改。
 - [系统设计与流程图](docs/README.md) 解释五个 Skill 如何交接、宿主和脚本各自负责什么、失败时谁来决定停止。
 - [脚本手册](scripts/README.md) 按脚本名或错误信息查调用链、读写路径、退出码和测试。
 - [跟着一张卡做实验](docs/walkthrough.md) 在临时项目里复现失败、修复和评审，亲自验证工作树与暂存区的区别。

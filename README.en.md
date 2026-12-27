@@ -1,12 +1,12 @@
 [简体中文](README.md)
 
-![ai-engineering-rail v0.8](assets/readme/hero-en.svg)
+![ai-engineering-rail v0.8.1](assets/readme/hero-en.svg)
 
-# ai-engineering-rail v0.8
+# ai-engineering-rail v0.8.1
 
 Five engineering skills for Antigravity, Claude Code and Codex CLI. The host selects the model. Rail checks project changes and dispatch constraints locally. Runtime scripts use the Python standard library. Projects supply their own build and test tools.
 
-Detailed guides in Chinese cover [architecture and Skill handoffs](docs/README.md), [script behavior and troubleshooting](scripts/README.md), and [a hands-on walkthrough in a temporary project](docs/walkthrough.md).
+The [v0.8.1 acceptance scenarios](docs/rule-scenarios.md) cover task handoffs, independent test design, review coverage, per-commit verification and changes to the rules. Other guides in Chinese cover [architecture and Skill handoffs](docs/README.md), [script behavior and troubleshooting](scripts/README.md), and [a hands-on walkthrough in a temporary project](docs/walkthrough.md).
 
 ## Install and migrate
 

@@ -10,7 +10,7 @@ Rail 帮助人和编程助手共同回答三个问题。**这次允许改什么�
 | 有一个脚本名或一条报错，想反查上下游 | [脚本手册](../scripts/README.md) · [诊断索引](../scripts/README.md#troubleshooting) |
 | 想接入语言或调整现有检查 | [语言包执行细节](../scripts/README.md#packs) · [新包接口](../language-packs/README.md) |
 | 想复盘、简化规则或设计后续评测 | [现有消融](../skills/prune/README.md) · [M5 评测方案](M5-evaluation.md) |
-| 想了解本版方案来源、参考实践与验收记录 | [v0.8 方案](../kanban/PLAN.md) · [本仓库看板](../kanban/BOARD.md) |
+| 想了解本版要求和验收记录 | [v0.8.1 方案](../kanban/PLAN.md) · [规则验收场景](rule-scenarios.md) · [本仓库看板](../kanban/BOARD.md) |
 
 <a id="flow"></a>
 ## 一、谁推动流程
@@ -92,7 +92,7 @@ flowchart TD
 | [rail-init](../skills/init/SKILL.md) | 第一次接入，先看已有构建命令、配置和 Git 状态 | [bin/rail](../bin/rail) → [rail_cli.py](../scripts/README.md#cli) → 语言包识别、模板与规则链接 → `rail check` | 生成与保留的文件、项目真正可用的验收命令、环境缺口 |
 | [rail-run](../skills/run/SKILL.md) | 计划获批，核对里程碑和目标卡 | [route_check.py](../scripts/README.md#route) → 宿主实施 → 项目门禁或评审 → [circuit_breaker.py](../scripts/README.md#breaker) | 改动范围、逐条验收结果、失败指纹或成功证据、待交接工作 |
 | [rail-review](../skills/review/SKILL.md) | 代码变更需要结合需求判断，先确定评审范围 | `rail review` → `cmd_check` → Git 差异和清单 → 宿主审阅 | 覆盖范围、缺口、按 P0/P1/P2 排序的可复现问题，或有证据的 PASS |
-| [rail-commit](../skills/commit/SKILL.md) | 获得提交授权，检查已有暂存内容和仓库操作状态 | 宿主使用 Git，核对项目门禁证据，必要时重跑 | 实际提交号、文件范围、未提交修改。推送需要独立授权 |
+| [rail-commit](../skills/commit/SKILL.md) | 获得提交授权，检查已有暂存内容和仓库操作状态 | 逐笔核对待提交的父版本、文件树和门禁证据，缺少匹配证据时单独验证 | 实际提交号、文件范围、逐笔验证、未提交修改。推送需要独立授权 |
 | [rail-prune](../skills/prune/SKILL.md) | 里程碑后、同类问题反复出现或模型更换时 | [prompt_audit.py 与 ablation_eval.py](../scripts/README.md#prune) → 人复核 → 项目门禁 | 哪条规则值得保留、删减或继续调查，及支持判断的逐例结果 |
 
 **为什么找不到 `rail run` 和 `rail commit`？** 带连字符的是宿主可用的 Skill 名。终端的 `rail` 命令只有 `init`、`format`、`check` 和 `review` 四个子命令。选卡与提交涉及授权、上下文和人对风险的判断，宿主依照说明组合命令。`rail format` 和 `rail check` 也可以脱离任何 Skill 单独运行。
@@ -140,7 +140,7 @@ stateDiagram-v2
 2. **命令检查了哪个版本？** 工作树可能含有尚未暂存的修复，提交后这部分不会出现。比较 `git diff` 和 `git diff --cached`，同时检查未跟踪依赖。必要时在独立副本验证完整的待交付快照。
 3. **验证条件是否覆盖用户意图？** 当静态检查全绿但测试只覆盖正常路径时，评审者仍应追问空输入、失败恢复或并发时的行为。若命令输出里写着 `Semantic review pending`，这一步仍然待办。
 
-可以把以下短表放进里程碑交接记录。由人填写具体内容，当前脚本不会自动生成这张表。
+单卡验收可用下表记录。里程碑交付或中途移交时，主 Agent 按[交付与异常复盘模板](../skills/run/references/milestone.md)汇总各卡证据、失败指纹与实际成本，缺少的数据标为未知。
 
 | 交接项 | 应记录的事实 |
 | --- | --- |
