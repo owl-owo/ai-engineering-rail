@@ -116,7 +116,15 @@ install_claude_code() {
   local skills_root="${HOME}/.claude/skills"
   local settings_file="${HOME}/.claude/settings.json"
   local guard_cmd="python3 ${REPO_DIR}/scripts/pre_tool_guard.py"
+  local rules_src="${REPO_DIR}/rules/AGENTS.md"
+  local rules_link="${HOME}/.claude/rules/${PLUGIN_NAME}.md"
 
+  if [[ "$UNINSTALL" -eq 1 ]]; then
+    unlink_dir "$rules_link" "$rules_src"
+  else
+    [[ -s "$rules_src" && -f "$rules_src" ]] || { echo "[error] 规则文件缺失或为空: $rules_src" >&2; exit 1; }
+    link_dir "$rules_src" "$rules_link"
+  fi
   sync_skills "$skills_root"
 
   python3 - "$settings_file" "$guard_cmd" "$UNINSTALL" <<'PY'
@@ -163,19 +171,21 @@ else:
     settings_path.parent.mkdir(parents=True, exist_ok=True)
     data = {}
     if settings_path.exists():
-        shutil.copy2(settings_path, settings_path.with_suffix(".json.bak"))
         raw = settings_path.read_text(encoding="utf-8").strip()
         if raw:
             data = json.loads(raw)
     hooks = data.setdefault("hooks", {})
     pre_list = hooks.setdefault("PreToolUse", [])
+    expected = {
+        "matcher": "Bash|Edit|MultiEdit|Write",
+        "hooks": [{"type": "command", "command": guard_cmd}],
+    }
+    if [h for h in pre_list if is_rail_hook(h)] == [expected]:
+        raise SystemExit(0)
     pre_list[:] = [h for h in pre_list if not is_rail_hook(h)]
-    pre_list.append(
-        {
-            "matcher": "Bash|Edit|MultiEdit|Write",
-            "hooks": [{"type": "command", "command": guard_cmd}],
-        }
-    )
+    pre_list.append(expected)
+    if settings_path.exists():
+        shutil.copy2(settings_path, settings_path.with_suffix(".json.bak"))
     settings_path.write_text(
         json.dumps(data, indent=2, ensure_ascii=False) + "\n",
         encoding="utf-8",
@@ -183,9 +193,10 @@ else:
 PY
 
   if [[ "$UNINSTALL" -eq 1 ]]; then
-    echo "[claude-code] 已卸载 skills 软链与 PreToolUse 护栏钩子。"
+    echo "[claude-code] 已清理本安装路径的规则链接、Skill 链接和 PreToolUse 钩子。"
   else
-    echo "[claude-code] 已安装 skills 软链与 PreToolUse 护栏 -> ${settings_file}"
+    echo "[claude-code] 已连接全局规则: ${rules_link} -> ${rules_src}"
+    echo "[claude-code] 已配置 Skill 链接和 PreToolUse 钩子 -> ${settings_file}"
   fi
 }
 

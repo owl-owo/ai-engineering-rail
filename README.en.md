@@ -19,7 +19,9 @@ rail --help
 # To uninstall, run bash scripts/install.sh --uninstall
 ```
 
-The installer links the Antigravity plugin, registers Claude Code skills and a PreToolUse hook, and links Codex skills with a managed global rules block. Use the same source directory for upgrades and removal.
+All three hosts use the [same engineering rules](rules/AGENTS.md). Antigravity reads them from the enabled plugin. The installer refreshes a managed block in Codex's global AGENTS.md. For Claude Code, it links the rules at `~/.claude/rules/ai-engineering-rail.md`, links five skills and registers a PreToolUse hook.
+
+To upgrade an existing Claude Code installation, run `bash scripts/install.sh --target claude-code` from the original checkout. Start a new session and check Memory files in `/context all`. Later edits to the source rules apply to new sessions through the link. The installer preserves personal CLAUDE.md files and stops if another file or link occupies the rule path. Use the same checkout for [upgrades and removal](scripts/README.md#claude-rules).
 
 **Upgrading from v0.7** Run the installer again. Existing routing.yml files remain untouched and inactive. Review disabled tiers, spending preferences and fallback choices in your host. Replace language-specific skills with rail-review and calls using --ai or --model with `rail review`. Request an independent third-party skill explicitly for external work.
 

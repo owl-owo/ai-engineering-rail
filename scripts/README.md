@@ -60,11 +60,23 @@ bash scripts/install.sh --target codex --uninstall
 | 目标 | 安装或升级时 | 卸载时 |
 | --- | --- | --- |
 | Antigravity | `~/.gemini/config/plugins/ai-engineering-rail` 链到插件根目录，随包提供 [hooks.json](../hooks.json) | 移除指向该源码路径的插件链接 |
-| Claude Code | `~/.claude/skills/rail-*` 链到五个 Skill。在 `~/.claude/settings.json` 的 `hooks.PreToolUse` 中加入本路径的命令，已有设置写入 `settings.json.bak` | 移除匹配的 Skill 链接和本安装路径的单命令钩子，保留其他配置 |
+| Claude Code | `~/.claude/rules/ai-engineering-rail.md` 链到 [rules/AGENTS.md](../rules/AGENTS.md)，`~/.claude/skills/rail-*` 链到五个 Skill。在 `~/.claude/settings.json` 中注册 PreToolUse 钩子 | 仅移除本安装路径的规则链接、Skill 链接和匹配的单命令钩子，保留个人规则 |
 | Codex | `~/.codex/skills/rail-*` 链到五个 Skill。将 [rules/AGENTS.md](../rules/AGENTS.md) 内容复制到 `~/.codex/AGENTS.md` 的起止标记之间 | 移除匹配链接及标记区块。此路径没有安装 PreToolUse |
 | 共享 CLI | `~/.local/bin/rail` 链到 [bin/rail](../bin/rail) | **单端卸载也会尝试移除共享 CLI 链接**。若其他端还要使用，从同一源码路径为保留端重新运行安装器 |
 
 **维护时注意**　`link_dir` 和 `unlink_dir` 比较的是 `readlink` 返回的目标字符串。其他来源的链接不会被接管，真实文件也不会被覆盖为链接。`sync_skills` 会清理本安装路径拥有的旧语言 Skill 链接。移动源码目录前需考虑现有链接和钩子里的绝对路径。`settings.json.bak` 是单份备份，多次操作可能更新它。安装器不负责删除项目里已经生成的 Makefile 和规则链接。
+
+<a id="claude-rules"></a>
+### Claude Code 的规则如何安装和升级
+
+[Claude Code 用户级规则](https://code.claude.com/docs/en/memory)适用于这台机器上使用该配置的各个项目。Rail 使用默认目录 `~/.claude/`。如果你自定义了 `CLAUDE_CONFIG_DIR`，请核对实际配置目录，当前安装器只写默认位置。
+
+1. 在原插件仓库根目录运行 `bash scripts/install.sh --target claude-code`。旧安装即使已有 Skill 和钩子，也需要运行一次来补上规则链接。首次安装和升级使用同一命令。
+2. 用 `readlink ~/.claude/rules/ai-engineering-rail.md` 核对目标。它应指向当前检出目录中的 `rules/AGENTS.md`。这份规则没有路径限制，适用于整个会话。以后在同一路径更新源文件，启动新会话即可读取，无须再复制到 `CLAUDE.md`。
+3. 在另一个项目启动 Claude Code，运行 `/context all`，查看 Memory files 中是否有 Rail 的规则。宿主可能显示解析后的源路径。排查时也可查看 [InstructionsLoaded 事件](https://code.claude.com/docs/en/hooks#instructionsloaded)，预期 `memory_type` 为 `User`、`load_reason` 为 `session_start`。Skill 出现在列表里只能证明 Skill 已被发现。
+4. 从同一检出目录运行 `bash scripts/install.sh --target claude-code --uninstall` 卸载。即使规则源已丢失，只要链接仍指向本安装路径，安装器也会清理它。个人 `CLAUDE.md` 和其他规则会保留。请留意上表中的共享 CLI 行为。
+
+安装器先检查规则源和目标链接。源文件缺失或为空、目标被普通文件或其他来源的软链接占用时，Claude Code 安装步骤会终止并报告路径。先确认文件归属、处理冲突，再重试。若已存在唯一且正确的 Rail 钩子，重装会保留钩子顺序、设置文件及其备份。需要改写现有设置时，先将原内容备份到 `settings.json.bak`。
 
 <a id="cli"></a>
 ## 2. rail_cli.py 如何把一条命令分给语言包

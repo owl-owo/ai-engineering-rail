@@ -104,7 +104,7 @@ flowchart TD
 
 | 位置 | 写入者和时机 | 读取者与效力 |
 | --- | --- | --- |
-| 宿主 Skill 链接、钩子与全局契约 | `install.sh` 按目标端安装或升级 | 宿主按自己的机制发现。Codex 的全局契约是拷贝的标记区块，修改规则源后要重新同步 |
+| 宿主 Skill 链接、钩子与全局契约 | `install.sh` 按目标端安装或升级 | Antigravity 读取启用插件的规则，[Claude Code 通过用户规则软链接加载](../scripts/README.md#claude-rules)。两者在新会话读取源文件。Codex 使用拷贝的标记区块，修改规则源后要重新同步 |
 | 项目 `AGENTS.md`、`Makefile`、`kanban/BOARD.md` | `rail init` 只补缺失文件。已有内容留给人核对 | 宿主、开发者与项目命令。已有 Makefile 可能没有 Rail 目标 |
 | 项目 `kanban/PLAN.md` | 计划获批后由宿主写入，随新方案更新 | 人和 `rail-run` 读取目标、非目标、验收和里程碑。`rail init` 不生成它 |
 | 项目 `kanban/BOARD.md` | 日常由主执行者维护，熔断时脚本也能移动卡片 | 校验器根据列、卡头和元数据判断能否派发，不解析 AC 正文 |

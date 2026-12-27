@@ -23,7 +23,9 @@ rail --help
 # 卸载时执行 bash scripts/install.sh --uninstall
 ```
 
-Antigravity 连接插件目录。Claude Code 连接 Skill 并更新 PreToolUse，已有设置保留备份。Codex 连接 Skill 并更新全局 AGENTS.md 的标记区块。请从同一安装路径升级或卸载。安装器会保留其他来源的文件与链接，若目标被占用则停止并报告。
+三个宿主共用 [全局工程契约](rules/AGENTS.md)。Antigravity 从启用的插件目录加载规则。Codex 通过安装器更新全局 AGENTS.md 的标记区块。Claude Code 通过 `~/.claude/rules/ai-engineering-rail.md` 软链接加载规则，同时接入五个 Skill 和 PreToolUse 钩子。
+
+**已有 Claude Code 安装**　从原插件目录执行 `bash scripts/install.sh --target claude-code` 补齐规则链接。启动新会话，用 `/context all` 查看 Memory files。规则源文件更新后，新会话可直接读取。安装器保留个人 `CLAUDE.md` 和其他规则，同名文件或其他来源的链接会阻止安装。详见[升级、核验与卸载](scripts/README.md#claude-rules)。
 
 **从 v0.7 升级**　重新运行安装器，刷新技能链接和契约。原有 `~/.config/ai-engineering-rail/routing.yml` 原样保留但不再生效；新装不生成配置。原有禁用档位、成本偏好和备选链不会迁移，请核对宿主设置。原有语言专项入口改用 `rail-review`。用 `rail review` 替代旧的 `--ai` 和 `--model` 调用。要独立评审时，明确指定已经安装的第三方 Skill。Rail 不探测外部应用。
 
