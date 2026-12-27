@@ -1,5 +1,26 @@
 # scripts/ 人工阅读手册
 
+## 先看这里：这些脚本是干什么的
+
+这个目录里的脚本，一部分帮助你在自己的项目中使用 Rail，一部分用来安装或检查 Rail 本身。
+
+| 脚本 | 一句话说明 |
+| --- | --- |
+| [install.sh](#install) | 把 Rail 的 Skill、规则和命令安装到宿主，或从宿主卸载。 |
+| [rail_cli.py](#cli) | `rail` 命令的总入口：帮项目接入 Rail、格式化、运行检查和准备评审材料。 |
+| [route_check.py](#route) | 开始任务卡之前，看看依赖是否完成、同时进行的任务是否有目录冲突。 |
+| [circuit_breaker.py](#breaker) | 记录任务失败；同一个错误反复出现或失败次数过多时，提醒停下来处理。 |
+| [pre_tool_guard.py](#hook) | 宿主调用工具之前检查操作，遇到受保护的修改时提示或拦截。 |
+| [guard_tests.py](#guard) | 检查 Rail 自己的已有测试是否出现指定的断言删除或跳过。 |
+| [validate_plugin.py](#validator) | 检查 Rail 插件的清单、Skill、规则和钩子等是否符合结构要求。 |
+| [gate_check.sh](#gate) | 一次运行 Rail 自己的代码检查、插件结构检查和测试，用于验收 Rail 仓库。 |
+
+### 两种不同的检查
+
+**`gate_check.sh` 检查 Rail 自己。** 它既检查插件的 Skill、清单等结构，也检查这个仓库里的代码和测试。之所以有 Python 检查，是因为 Rail 自身的脚本、语言包执行器和测试使用 Python。它会切换到 Rail 仓库目录运行，即使从别的项目调用也是如此。
+
+**`rail check` 检查目标项目。** 它通过 `rail_cli.py` 找到适用的 `language-packs/`，再由语言包的 `runner.py` 运行该项目需要的工具。例如，TypeScript 语言包的执行器本身是 Python 脚本，但它负责调用 TypeScript 项目的检查工具；这不意味着目标项目变成了 Python 项目。`gate_check.sh` 中对这些 Python 脚本的代码检查，与 `rail check` 使用它们检查目标项目，是两件事。
+
 这里收录 v0.8 的 8 个公共脚本，以及调用链上的 CLI 启动器、3 个语言 runner 和 2 个复盘脚本。每一节都可以从脚本名追到触发它的 Skill、输入、写入位置、停止条件和相关测试。想先看设计背景，请读[系统设计](../docs/README.md)。想动手操作，请读[隔离实验](../docs/walkthrough.md)。
 
 ## 按问题定位入口
