@@ -1,18 +1,21 @@
 [简体中文](README.md)
 
-![ai-engineering-rail v0.8.1](assets/readme/hero-en.svg)
+![ai-engineering-rail](assets/readme/hero-en.svg)
 
-# ai-engineering-rail v0.8.1
+# ai-engineering-rail v0.1
 
 Five engineering skills for Antigravity, Claude Code and Codex CLI. The host selects the model. Rail checks project changes and dispatch constraints locally. Runtime scripts use the Python standard library. Projects supply their own build and test tools.
 
-The [v0.8.1 acceptance scenarios](docs/rule-scenarios.md) cover task handoffs, independent test design, review coverage, per-commit verification and changes to the rules. Other guides in Chinese cover [architecture and Skill handoffs](docs/README.md), [script behavior and troubleshooting](scripts/README.md), and [a hands-on walkthrough in a temporary project](docs/walkthrough.md).
+The [acceptance scenarios](docs/rule-scenarios.md) cover task handoffs, independent test design, review coverage, per-commit verification and changes to the rules. Other guides in Chinese cover [architecture and Skill handoffs](docs/README.md), [script behavior and troubleshooting](scripts/README.md), and [a hands-on walkthrough in a temporary project](docs/walkthrough.md).
 
-## Install and migrate
+## Install and uninstall
 
-Run from this checkout. Use `--target antigravity`, `--target claude-code` or `--target codex` to install one host.
+Read the [v0.1 release notes](docs/releases/v0.1.md) in Chinese. The installer sets up all three hosts by default. Append `--target antigravity`, `--target claude-code` or `--target codex` to install for a single host. Keep the checkout in place because the CLI and skills link to it.
 
 ```sh
+git clone --branch v0.1 --depth 1 https://github.com/owl-owo/ai-engineering-rail.git
+cd ai-engineering-rail
+export RAIL_ROOT="$PWD"
 bash scripts/install.sh
 export PATH="$HOME/.local/bin:$PATH"
 rail --help
@@ -21,9 +24,7 @@ rail --help
 
 All three hosts use the [same engineering rules](rules/AGENTS.md). Antigravity reads them from the enabled plugin. The installer refreshes a managed block in Codex's global AGENTS.md. For Claude Code, it links the rules at `~/.claude/rules/ai-engineering-rail.md`, links five skills and registers a PreToolUse hook.
 
-To upgrade an existing Claude Code installation, run `bash scripts/install.sh --target claude-code` from the original checkout. Start a new session and check Memory files in `/context all`. Later edits to the source rules apply to new sessions through the link. The installer preserves personal CLAUDE.md files and stops if another file or link occupies the rule path. Use the same checkout for [upgrades and removal](scripts/README.md#claude-rules).
-
-**Upgrading from v0.7** Run the installer again. Existing routing.yml files remain untouched and inactive. Review disabled tiers, spending preferences and fallback choices in your host. Replace language-specific skills with rail-review and calls using --ai or --model with `rail review`. Request an independent third-party skill explicitly for external work.
+To verify Claude Code rules, start a new session and check Memory files in `/context all`. The installer preserves personal CLAUDE.md files and stops if another file or link occupies the rule path. See [installation, verification and removal](scripts/README.md#claude-rules).
 
 ![Workflow](assets/readme/workflow-en.svg)
 

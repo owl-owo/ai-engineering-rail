@@ -21,13 +21,13 @@
 
 **`rail check` 检查目标项目。** 它通过 `rail_cli.py` 找到适用的 `language-packs/`，再由语言包的 `runner.py` 运行该项目需要的工具。例如，TypeScript 语言包的执行器本身是 Python 脚本，但它负责调用 TypeScript 项目的检查工具；这不意味着目标项目变成了 Python 项目。`gate_check.sh` 中对这些 Python 脚本的代码检查，与 `rail check` 使用它们检查目标项目，是两件事。
 
-这里收录 v0.8 的 8 个公共脚本，以及调用链上的 CLI 启动器、3 个语言 runner 和 2 个复盘脚本。每一节都可以从脚本名追到触发它的 Skill、输入、写入位置、停止条件和相关测试。想先看设计背景，请读[系统设计](../docs/README.md)。想动手操作，请读[隔离实验](../docs/walkthrough.md)。
+这里收录 8 个公共脚本，以及调用链上的 CLI 启动器、3 个语言 runner 和 2 个复盘脚本。每一节都可以从脚本名追到触发它的 Skill、输入、写入位置、停止条件和相关测试。想先看设计背景，请读[系统设计](../docs/README.md)。想动手操作，请读[隔离实验](../docs/walkthrough.md)。
 
 ## 按问题定位入口
 
 | 你手里的线索 | 应先打开 | 谁调用它 | 最主要的影响 |
 | --- | --- | --- | --- |
-| 宿主找不到 Skill、旧安装残留 | [install.sh](#install) | 人执行安装或升级 | 写入宿主配置、软链接 |
+| 宿主找不到 Skill、安装链接异常 | [install.sh](#install) | 人执行安装或升级 | 写入宿主配置、软链接 |
 | `rail init / format / check / review` | [rail_cli.py](#cli) | [bin/rail](../bin/rail)，常见于 rail-init 和 rail-review | 选择语言包，生成项目文件、运行工具或输出评审包 |
 | `unmet dependency`、`scope conflict` | [route_check.py](#route) | rail-run 派发前 | 只读看板和路径 |
 | 连续重试、状态没恢复 | [circuit_breaker.py](#breaker) | rail-run 主执行者或带卡号的门禁 | 写本地计数，熔断时尝试移动卡片 |
@@ -75,7 +75,7 @@ bash scripts/install.sh --target codex --uninstall
 
 1. `resolve_repo_dir` 优先查找脚本上一层的 `plugin.json`。如果没有对应的本地源码位置，使用 `RAIL_HOME`，默认 `~/.ai-engineering-rail`。安装时已有 Git 检出走 `pull --ff-only`，目录不存在时从 `RAIL_REPO_URL` 或默认仓库浅克隆。卸载不拉取。
 2. `--target` 可取 `antigravity`、`claude-code`、`codex`、`all`，默认 `all`。按下表顺序处理选中的目标。
-3. `install_rail_cli` 始终处理共享的 `~/.local/bin/rail`。最后检查旧配置文件是否存在，只给出失效提示，不解析旧 YAML。
+3. `install_rail_cli` 始终处理共享的 `~/.local/bin/rail`。若检测到 `routing.yml`，仅提示用户在宿主中设置模型和成本偏好，保留文件且不解析其内容。
 4. 正常完成返回 0。参数、链接占用、配置损坏或系统命令失败会中止。前面已经完成的操作不会自动回滚，排障时按表检查实际状态。
 
 | 目标 | 安装或升级时 | 卸载时 |
@@ -85,14 +85,14 @@ bash scripts/install.sh --target codex --uninstall
 | Codex | `~/.codex/skills/rail-*` 链到五个 Skill。将 [rules/AGENTS.md](../rules/AGENTS.md) 内容复制到 `~/.codex/AGENTS.md` 的起止标记之间 | 移除匹配链接及标记区块。此路径没有安装 PreToolUse |
 | 共享 CLI | `~/.local/bin/rail` 链到 [bin/rail](../bin/rail) | **单端卸载也会尝试移除共享 CLI 链接**。若其他端还要使用，从同一源码路径为保留端重新运行安装器 |
 
-**维护时注意**　`link_dir` 和 `unlink_dir` 比较的是 `readlink` 返回的目标字符串。其他来源的链接不会被接管，真实文件也不会被覆盖为链接。`sync_skills` 会清理本安装路径拥有的旧语言 Skill 链接。移动源码目录前需考虑现有链接和钩子里的绝对路径。`settings.json.bak` 是单份备份，多次操作可能更新它。安装器不负责删除项目里已经生成的 Makefile 和规则链接。
+**维护时注意**　`link_dir` 和 `unlink_dir` 比较的是 `readlink` 返回的目标字符串。其他来源的链接不会被接管，真实文件也不会被覆盖为链接。`sync_skills` 会清理指向本安装路径的语言专项 Skill 链接。移动源码目录前需考虑现有链接和钩子里的绝对路径。`settings.json.bak` 是单份备份，多次操作可能更新它。安装器不负责删除项目里已经生成的 Makefile 和规则链接。
 
 <a id="claude-rules"></a>
-### Claude Code 的规则如何安装和升级
+### Claude Code 的规则如何安装、核验和卸载
 
 [Claude Code 用户级规则](https://code.claude.com/docs/en/memory)适用于这台机器上使用该配置的各个项目。Rail 使用默认目录 `~/.claude/`。如果你自定义了 `CLAUDE_CONFIG_DIR`，请核对实际配置目录，当前安装器只写默认位置。
 
-1. 在原插件仓库根目录运行 `bash scripts/install.sh --target claude-code`。旧安装即使已有 Skill 和钩子，也需要运行一次来补上规则链接。首次安装和升级使用同一命令。
+1. 在插件仓库根目录运行 `bash scripts/install.sh --target claude-code`。安装器会同步规则链接、五个 Skill 和钩子。
 2. 用 `readlink ~/.claude/rules/ai-engineering-rail.md` 核对目标。它应指向当前检出目录中的 `rules/AGENTS.md`。这份规则没有路径限制，适用于整个会话。以后在同一路径更新源文件，启动新会话即可读取，无须再复制到 `CLAUDE.md`。
 3. 在另一个项目启动 Claude Code，运行 `/context all`，查看 Memory files 中是否有 Rail 的规则。宿主可能显示解析后的源路径。排查时也可查看 [InstructionsLoaded 事件](https://code.claude.com/docs/en/hooks#instructionsloaded)，预期 `memory_type` 为 `User`、`load_reason` 为 `session_start`。Skill 出现在列表里只能证明 Skill 已被发现。
 4. 从同一检出目录运行 `bash scripts/install.sh --target claude-code --uninstall` 卸载。即使规则源已丢失，只要链接仍指向本安装路径，安装器也会清理它。个人 `CLAUDE.md` 和其他规则会保留。请留意上表中的共享 CLI 行为。
@@ -136,7 +136,7 @@ bash "$RAIL_ROOT/bin/rail" --cwd "$PROJECT" review --staged
 
 - `discover_language_packs` 依次加载插件根目录的 `language-packs/*/runner.py`，校验标识与目录名一致且没有重复。目标仓库不能靠放入同名文件替换这些 runner。
 - `resolve_target_packs` 默认按标识排序调用 `detect`。显式指定 `--lang py,ts` 时按给定顺序去重，支持 `python`、`typescript` 和 `c++` 别名。指定语言会限制检查和测试保护的覆盖面，混合项目不要为追求速度漏掉相关语言。
-- 四个子命令在没有适用包时都会失败。`--ai` 和 `--model` 已移除，参数解析器会给出提示。需要独立评审时由宿主按用户指定调用其他 Skill。
+- 四个子命令在没有适用包时都会失败。使用 `--ai` 或 `--model` 时，参数解析器会给出用法提示并返回 2。需要独立评审时由宿主按用户指定调用其他 Skill。
 
 ### 2.2 init 和 format 分别会写什么
 

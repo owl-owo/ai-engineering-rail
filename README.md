@@ -1,23 +1,26 @@
 [English](README.en.md)
 
-![ai-engineering-rail v0.8.1](assets/readme/hero-zh.svg)
+![ai-engineering-rail](assets/readme/hero-zh.svg)
 
-# ai-engineering-rail v0.8.1
+# ai-engineering-rail v0.1
 
 为 Antigravity、Claude Code 与 Codex CLI 提供五个工程 Skill。宿主选模型，Rail 在本地检查代码与任务边界。运行时 Python 脚本只依赖标准库，项目仍需相应的编译器、检查工具和测试框架。
 
 ## 深入了解 Rail
 
-- [v0.8.1 规则验收场景](docs/rule-scenarios.md) 用反例检查单卡交接、独立出题、六维评审、逐笔提交和规则删改。
+- [规则验收场景](docs/rule-scenarios.md) 用反例检查单卡交接、独立出题、六维评审、逐笔提交和规则删改。
 - [系统设计与流程图](docs/README.md) 解释五个 Skill 如何交接、宿主和脚本各自负责什么、失败时谁来决定停止。
 - [脚本手册](scripts/README.md) 按脚本名或错误信息查调用链、读写路径、退出码和测试。
 - [跟着一张卡做实验](docs/walkthrough.md) 在临时项目里复现失败、修复和评审，亲自验证工作树与暂存区的区别。
 
-## 安装与升级
+## 安装与卸载
 
-在插件仓库根目录中执行。默认安装三端，单独安装可传 `--target antigravity`、`--target claude-code` 或 `--target codex`。
+[阅读 v0.1 发布说明](docs/releases/v0.1.md)。安装器默认接入三个宿主。只用其中一个时，在安装命令末尾加上 `--target antigravity`、`--target claude-code` 或 `--target codex`。安装后请保留源码目录，命令和 Skill 会通过软链接访问它。
 
 ```sh
+git clone --branch v0.1 --depth 1 https://github.com/owl-owo/ai-engineering-rail.git
+cd ai-engineering-rail
+export RAIL_ROOT="$PWD"
 bash scripts/install.sh
 export PATH="$HOME/.local/bin:$PATH"
 rail --help
@@ -26,9 +29,7 @@ rail --help
 
 三个宿主共用 [全局工程契约](rules/AGENTS.md)。Antigravity 从启用的插件目录加载规则。Codex 通过安装器更新全局 AGENTS.md 的标记区块。Claude Code 通过 `~/.claude/rules/ai-engineering-rail.md` 软链接加载规则，同时接入五个 Skill 和 PreToolUse 钩子。
 
-**已有 Claude Code 安装**　从原插件目录执行 `bash scripts/install.sh --target claude-code` 补齐规则链接。启动新会话，用 `/context all` 查看 Memory files。规则源文件更新后，新会话可直接读取。安装器保留个人 `CLAUDE.md` 和其他规则，同名文件或其他来源的链接会阻止安装。详见[升级、核验与卸载](scripts/README.md#claude-rules)。
-
-**从 v0.7 升级**　重新运行安装器，刷新技能链接和契约。原有 `~/.config/ai-engineering-rail/routing.yml` 原样保留但不再生效；新装不生成配置。原有禁用档位、成本偏好和备选链不会迁移，请核对宿主设置。原有语言专项入口改用 `rail-review`。用 `rail review` 替代旧的 `--ai` 和 `--model` 调用。要独立评审时，明确指定已经安装的第三方 Skill。Rail 不探测外部应用。
+**核对 Claude Code 规则**　启动新会话，用 `/context all` 查看 Memory files。安装器保留个人 `CLAUDE.md` 和其他规则，同名文件或其他来源的链接会阻止安装。详见[安装、核验与卸载](scripts/README.md#claude-rules)。
 
 ## 使用
 

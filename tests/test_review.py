@@ -20,7 +20,8 @@ def test_no_external_runner(repo, monkeypatch):
             text=True,
             capture_output=True,
         )
-        assert result.returncode != 0 and "v0.8" in result.stderr
+        assert result.returncode == 2
+        assert "use rail review and select a host or independent Skill" in result.stderr
     monkeypatch.setattr(cli, "cmd_check", lambda *args: 0)
     (repo / "source.py").write_text("x=1")
     subprocess.run(["git", "add", "source.py"], cwd=repo, check=True)

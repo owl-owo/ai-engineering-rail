@@ -429,7 +429,7 @@ def main(argv: list[str] | None = None) -> int:
 
     raw_args = sys.argv[1:] if argv is None else argv
     if any(arg.split("=")[0] in {"--ai", "--model"} for arg in raw_args):
-        parser.error("v0.8: use rail review and select a host or independent Skill")
+        parser.error("use rail review and select a host or independent Skill")
     args = parser.parse_args(raw_args)
     project_dir = Path(args.cwd).resolve()
     packs_registry = discover_language_packs()

@@ -265,5 +265,5 @@ if [[ "$TARGET" == "codex" || "$TARGET" == "all" ]]; then
 fi
 install_rail_cli
 if [[ "$UNINSTALL" -eq 0 && -f "$HOME/.config/$PLUGIN_NAME/routing.yml" ]]; then
-  echo "[v0.8] routing.yml 已失效，原文件保留。模型、禁用档位和成本偏好请在宿主设置。"
+  echo "[rail] routing.yml 不参与模型选择，原文件保留。请在宿主中设置模型和成本偏好。"
 fi
