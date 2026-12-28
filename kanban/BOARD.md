@@ -26,6 +26,7 @@
   - 验收　[首次 Release 运行](https://github.com/owl-owo/ai-engineering-rail/actions/runs/52319273666) 的 check、prepare、candidate 全部成功。日志确认主分支 3daccc3 和候选 cc4af72 各通过 89 项，候选以 3daccc3 为比较基准。核对机器人来源后仅批准[独立 PR 检查](https://github.com/owl-owo/ai-engineering-rail/actions/runs/52319559190)运行，亦通过 89 项。
   - 差异　PR #1 仅更新 7 处版本文件并新增 CHANGELOG.md。新增功能和问题修复分别来自 709cefc 和 1130fc4，无旧提交或第三方依赖变化。首次比较链接起点应为 v0.1，可查看[从首发到候选的差异](https://github.com/owl-owo/ai-engineering-rail/compare/v0.1...cc4af724923eb1aec1256d0cb1161a8a0abd1fe1)。
   - 边界　PR 打开且未开启自动合并，最新发布及唯一标签仍为 v0.1。AC-05 场景 09 的真实发版不在授权内。无熔断，费用和 Token 用量未知。
+  - 回归　[仅更新看板的运行](https://github.com/owl-owo/ai-engineering-rail/actions/runs/52320019595) 中 PR 保持不变，prepare 解析空输出失败一次（7c4c0ac8a615）。为 fromJSON 增加空对象默认值。用 @actions/expressions 复现旧表达式错误后，验证有 PR、输出缺失、空字符串和跳过发布步骤四种输入，均符合预期。
 
 - **`REL-07` 完善发布文档并完成整体验收** `[tier: medium | route: research+single | scope: README.md,README.en.md,docs/release.md,release-please-config.json,tests/test_release.py | depends: REL-06]`
   - 先只读核对版本和安装链路，再完善双语说明、同步和恢复指引。保留历史记录及用户改动。AC-01 至 AC-06 本地验收，列明真实联调缺口。
