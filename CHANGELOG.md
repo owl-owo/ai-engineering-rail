@@ -1,6 +1,6 @@
 # Changelog
 
-## [0.2.0](https://github.com/owl-owo/ai-engineering-rail/compare/v0.1.0...v0.2.0) (2026-12-28)
+## [0.2.0](https://github.com/owl-owo/ai-engineering-rail/compare/v0.1...fd375a350edb658e9dc0fcafe6595797bf1952c5) (2026-12-28)
 
 
 ### 新增功能
