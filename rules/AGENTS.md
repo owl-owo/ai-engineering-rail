@@ -14,13 +14,15 @@
 - 写明目标、本次不做什么、关键决策及理由。按任务复杂度控制篇幅，简单改动可用几句话说明。
 - 先确定验收标准（AC），给出可执行命令和通过判据，再拆出原子卡并标明人工里程碑检查点。每卡附边界与 AC。
 - 卡片格式：`` - **`<CARD-ID>` <标题>** `[tier: high|medium|low | route: single|research+single|parallel | scope: dirA,dirB | depends: none|CARD-XX]` ``
-- `tier` 表示风险和判断难度。low 用于只读或明确操作，medium 用于常规开发，high 用于架构、安全和跨模块排障。宿主选择模型。
+- `tier` 表示风险和判断难度。low 用于只读或明确操作，medium 用于常规开发，high 用于架构、安全和跨模块排障。`route` 表示任务组织方式。
+- 先按需求拆卡，再按当前会话提供的工具和 Skill 安排分工。默认主 Agent（省略 `executor` 或写 `executor: main`）。需要委派时在卡片中加 `executor: native`（宿主原生子 Agent）或 `executor: owl-delegate`（独立 Skill）。两者都缺时主 Agent 依次执行普通任务。
+- 随计划一次审批委派任务、接收方、共享文件和读写权限。范围内直接执行，超出时仅确认变化部分。
 - 审批后将当前方案覆盖写入项目 `kanban/PLAN.md`，同步更新 `kanban/BOARD.md`。历史方案由 Git 保留。
 
 ## 按卡执行
 - 默认 `single`。追踪涉及至少 5 个文件的调用链或分析长日志时用 `research+single`，先只读调研，再由单个 Agent 实施。
 - 派发前按 rail-run 校验实际批次。`parallel` 每批 2～3 张独立卡，前置均已 Done，路径不重叠也无父子包含，不共享可变状态。
-- 用户指定外部工具时由宿主调用独立 Skill。主 Agent 复核实际改动和验证结果。
+- 按批准的分工执行。仅 owl-delegate 卡调用该 Skill，其他外部工具按用户指定调用。主 Agent 复核实际改动和验证结果。
 - 高风险逻辑可用独立红绿测试。里程碑验收、阻塞或成本超限时向人报告。
 - 错误优先转为回归测试或静态检查。项目特例留在项目，共性问题回流插件。定期用 rail-prune 复查。
 

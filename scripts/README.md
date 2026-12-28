@@ -182,7 +182,7 @@ bash "$RAIL_ROOT/bin/rail" --cwd "$PROJECT" review --staged
 <a id="route"></a>
 ## 3. route_check.py 如何判断一批卡能否开始
 
-[源码](route_check.py) · [rail-run](../skills/run/SKILL.md) · [调度测试](../tests/test_dispatch.py) · [卡片和并发约定](../skills/run/references/parallel.md)
+[源码](route_check.py) · [rail-run](../skills/run/SKILL.md) · [调度测试](../tests/test_dispatch.py) · [执行者测试](../tests/test_rail_delegate.py) · [卡片和并发约定](../skills/run/references/parallel.md)
 
 面对一份有后续任务的计划，允许看板上暂时存在「前置尚未完成」的卡。所以脚本把结构扫描和实际派发校验分成两种模式。两种模式都只读，命令成功不会替你移动卡片、加锁或启动任务。
 
@@ -198,7 +198,7 @@ python3 "$RAIL_ROOT/scripts/route_check.py" --project-dir "$PROJECT" --cards WEB
 - **`WEB-02` 接入新响应字段** `[tier: medium | route: parallel | scope: web/src,web/tests | depends: API-01]`
   - 边界：只改页面和前端用例。
   - AC：在 web 目录运行 npm test，新旧响应均能显示。
-- **`API-02` 记录字段缺失次数** `[tier: medium | route: parallel | scope: api/metrics | depends: API-01]`
+- **`API-02` 记录字段缺失次数** `[tier: medium | route: parallel | executor: native | scope: api/metrics | depends: API-01]`
   - 边界：只改统计代码。
   - AC：在项目根运行 pytest tests/test_metrics.py，缺失时只计一次。
 
@@ -207,6 +207,10 @@ python3 "$RAIL_ROOT/scripts/route_check.py" --project-dir "$PROJECT" --cards WEB
 ```
 
 按上面的看板，扫描返回两张活动卡。单独选 `API-01` 失败，因为它已经完成。一起选 `WEB-02,API-02` 通过静态校验。如果第二张卡写了 `scope: web`，会因父子路径冲突而被拒绝。
+
+这里 `WEB-02` 默认由主 Agent 执行，`API-02` 交给宿主原生子 Agent。先传入完整批次，不能先过滤主 Agent 的卡。活动卡省略 `executor` 时默认为 `main`，显式填写只接受 `main`、`native` 或 `owl-delegate`。空值、拼写错误、旧草案值 `subagent` 会报 `invalid executor`，重复声明会报 `duplicate executor`，即使两次值相同也拒绝。
+
+脚本只检查字段和批次，不检测 Skill、查路由表或派单。通过校验后，宿主按 [rail-run](../skills/run/SKILL.md) 和已批准的文件及权限执行。只有外部委派卡会使用 owl-delegate。
 
 **源码阅读顺序**
 

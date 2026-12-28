@@ -23,6 +23,7 @@ class Card:
     route: str
     scopes: tuple[PurePosixPath, ...]
     depends: tuple[str, ...]
+    executor: str = "main"
 
 
 def visible_lines(text: str) -> list[str]:
@@ -50,8 +51,12 @@ def parse_board(text: str) -> dict[str, Card]:
         if meta:
             for part in meta[1].split("|"):
                 key, _, value = part.partition(":")
-                fields[key.strip()] = value.strip()
+                key = key.strip()
+                if section in ACTIVE and key == "executor" and key in fields:
+                    raise ValueError(f"{name}: duplicate executor")
+                fields[key] = value.strip()
         route = fields.get("route", "single")
+        executor = fields.get("executor", "main")
         scopes = tuple(
             PurePosixPath(s.strip().replace("\\", "/"))
             for s in fields.get("scope", "").split(",")
@@ -63,6 +68,8 @@ def parse_board(text: str) -> dict[str, Card]:
             if s.strip() and s.strip() != "none"
         )
         if section in ACTIVE:
+            if executor not in {"main", "native", "owl-delegate"}:
+                raise ValueError(f"{name}: invalid executor {executor!r}")
             if route not in {"single", "research+single", "parallel"}:
                 raise ValueError(f"{name}: invalid route")
             if not scopes or any(
@@ -71,7 +78,7 @@ def parse_board(text: str) -> dict[str, Card]:
                 raise ValueError(f"{name}: invalid scope")
             if fields.get("tier", "medium") not in {"low", "medium", "high"}:
                 raise ValueError(f"{name}: invalid tier")
-        cards[name] = Card(name, section, route, scopes, deps)
+        cards[name] = Card(name, section, route, scopes, deps, executor)
     return cards
 
 

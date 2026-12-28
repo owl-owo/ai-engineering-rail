@@ -4,7 +4,7 @@
 
 # ai-engineering-rail v0.1
 
-为 Antigravity、Claude Code 与 Codex CLI 提供五个工程 Skill。宿主选模型，Rail 在本地检查代码与任务边界。运行时 Python 脚本只依赖标准库，项目仍需相应的编译器、检查工具和测试框架。
+为 Antigravity、Claude Code 与 Codex CLI 提供五个工程 Skill。按计划由主 Agent、宿主原生子 Agent 或可选的 owl-delegate 执行任务。Rail 在本地检查代码与任务边界。运行时 Python 脚本只依赖标准库，项目仍需相应的编译器、检查工具和测试框架。
 
 ## 深入了解 Rail
 
@@ -16,6 +16,8 @@
 ## 安装与卸载
 
 [阅读 v0.1 发布说明](docs/releases/v0.1.md)。安装器默认接入三个宿主。只用其中一个时，在安装命令末尾加上 `--target antigravity`、`--target claude-code` 或 `--target codex`。安装后请保留源码目录，命令和 Skill 会通过软链接访问它。
+
+以下命令安装 v0.1。使用本文的三种执行方式时，请从包含该功能的源码目录运行安装器。已有 Codex 安装需重新同步全局规则，并在新会话中使用。
 
 ```sh
 git clone --branch v0.1 --depth 1 https://github.com/owl-owo/ai-engineering-rail.git
@@ -55,6 +57,20 @@ python3 "$RAIL_ROOT/scripts/route_check.py" --cards TASK-01
 不传 `--cards` 只扫描结构。实际派发须显式给出卡号。默认 single，并行需 2～3 卡且无未完成依赖、重叠路径或共享可变状态。宿主记录真实失败日志，连续同错 3 次或累计失败 8 次停机，人工处理 Blocked。具体命令见 [rail-run](skills/run/SKILL.md)。
 
 默认评审分别收集项目内暂存与未暂存改动。未跟踪文件仅列名。二进制、未跟踪或超过 24,000 字符的差异会标记 INCOMPLETE 并返回 2。Git 读取错误或必查项失败时停止，检查工具的非零退出码可原样返回。退出 0 只说明命令完成，不能代替语义评审。若要评审待提交快照，须确认当前工作树与暂存区一致或在隔离副本复验。
+
+## 谁来执行任务
+
+先拆分需求，再按当前会话的能力选择执行者。旧卡无需修改。下面三张卡分别由主 Agent、宿主原生子 Agent 和独立安装的 [owl-delegate](https://github.com/owl-owo/owl-delegate) 执行。
+
+```markdown
+- **`CSV-01` 确定导出接口** `[tier: medium | route: single | scope: api.md | depends: none]`
+- **`CSV-02` 检查调用方** `[tier: low | route: single | executor: native | scope: export.py | depends: CSV-01]`
+- **`CSV-03` 实现字段转义** `[tier: medium | route: single | executor: owl-delegate | scope: escape.py | depends: CSV-02]`
+```
+
+省略 `executor` 等同于 `main`。只有第三张卡会调用 owl-delegate。没有插件也能用原生子 Agent，两者都没有时可由主 Agent 依次完成。随计划一次确认分工、接收方、共享文件及读写权限，范围内无需逐卡再问。
+
+普通委派明确未派出且无写入时，主 Agent 在原卡记明原因并接手。执行异常、超时或部分写入时暂停告知用户。主 Agent 验收后才记 Done。详见[交接规则](skills/run/SKILL.md)和 [CSV 演练](docs/rule-scenarios.md)。
 
 ## 语言包与验证
 
