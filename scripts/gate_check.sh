@@ -42,6 +42,8 @@ run_step "[2/6] ruff format check" uv run ruff format --check scripts skills lan
 run_step "[3/6] mypy strict type check" uv run mypy
 run_step "[4/6] plugin structure & hooks E2E validator" uv run python scripts/validate_plugin.py
 run_step "[5/6] guard existing tests against tampering" uv run python scripts/guard_tests.py
+# The CI baseline belongs to this checkout, not the temporary Git repos in pytest.
+unset RAIL_GUARD_BASE
 run_step "[6/6] pytest" uv run pytest
 
 if [[ -n "$CARD_ID" ]]; then

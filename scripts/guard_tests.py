@@ -33,11 +33,16 @@ def check_diff_text(diff_text: str) -> list[str]:
     return violations
 
 
-def run_git_diff(project_dir: Path) -> str:
-    """Collect unstaged and staged diffs under tests/."""
+def run_git_diff(project_dir: Path, base: str | None = None) -> str:
+    """Check local edits and, when supplied, the entire committed CI change."""
     tests_dir = project_dir / "tests"
     diffs: list[str] = []
-    for extra_args in ([], ["--cached"]):
+    comparisons = [[], ["--cached"]]
+    if base is not None:
+        if not re.fullmatch(r"[0-9a-f]{40}", base):
+            raise ValueError("expected a full Git commit SHA")
+        comparisons.append([f"{base}^{{commit}}", "HEAD"])
+    for extra_args in comparisons:
         proc = subprocess.run(
             [
                 "git",
@@ -61,21 +66,23 @@ def run_git_diff(project_dir: Path) -> str:
 
 def check_project(project_dir: Path) -> int:
     """Check git diff under tests/ in project_dir unless unlocked by human."""
-    if (project_dir / ".rail-unlock").exists():
+    base = os.environ.get("RAIL_GUARD_BASE")
+    if base is None and (project_dir / ".rail-unlock").exists():
         print(
             "[guard_tests] 检测到人工解锁标记 .rail-unlock，"
             "跳过测试防篡改检查（完成后请及时 rm .rail-unlock）。"
         )
         return 0
 
-    if os.environ.get("ALLOW_TEST_MODIFY") == "1":
+    if base is None and os.environ.get("ALLOW_TEST_MODIFY") == "1":
         print("[guard_tests] ALLOW_TEST_MODIFY=1 已由人工授权，跳过篡改拦截。")
         return 0
 
     try:
-        diff_text = run_git_diff(project_dir)
-    except (OSError, subprocess.CalledProcessError) as exc:
-        print(f"[guard_tests] git diff failed: {exc}", file=sys.stderr)
+        diff_text = run_git_diff(project_dir, base)
+    except (OSError, ValueError, subprocess.CalledProcessError) as exc:
+        context = f" (RAIL_GUARD_BASE={base!r})" if base is not None else ""
+        print(f"[guard_tests] git diff failed{context}: {exc}", file=sys.stderr)
         return 1
     violations = check_diff_text(diff_text)
     if violations:
