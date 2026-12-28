@@ -1,6 +1,6 @@
 # ai-engineering-rail 任务看板
 
-[Rail 自动化版本发布](PLAN.md) · **第一阶段已完成，REL-08 已获授权并开始执行。** 本次只验证发布候选，保留 PR 打开。验收命令见[正式验收标准](PLAN.md#正式验收标准)。
+[Rail 自动化版本发布](PLAN.md) · **REL-01 至 REL-08 已完成。** [0.2.0 发布 PR #1](https://github.com/owl-owo/ai-engineering-rail/pull/1) 已验证，保留打开，未合并、未发版。验收命令见[正式验收标准](PLAN.md#正式验收标准)。
 
 同错连续 3 次或单卡累计失败 8 次立即停机，记录错误与指纹到 Blocked。人工检查点见计划 M1、M2、M3。
 
@@ -9,19 +9,23 @@
 - M1　保留 v0.1 和 0.1.0。按 709cefc 的 feat 模拟得到 v0.2.0。插件、Python、锁文件与双语安装版本同步，不改 TS 示例。首次自动生成的比较链接起点为 v0.1.0，需核对为 v0.1，见[发布指南](../docs/release.md)。
 - M2　仅 prepare 具备写权限。主分支门禁失败会阻断 prepare，候选按 PR 提交 SHA 复验。无分支保护时，候选检查失败须由维护者暂缓合并。
 - M3　基于 709cefc 加本阶段文件的两个独立 macOS Git 副本 final-check 和 release-sim（后者套用模拟候选变更）。均排除已有 docs/M5-evaluation.md 工作区改动，无解锁标记。Python 3.12.16、Node 24.24.0，含 CMake、CTest、Clang。AC-01 四条命令全部退出 0，第五关从首发提交比较至副本 HEAD，六关均执行，pytest 分别 89/89 和 89/89 通过。actionlint、差异格式和看板扫描退出 0。
-- 证据边界　01/08 检查工作流依赖，02–06/09/10 运行真实 Release Please 库并模拟 GitHub 接口，07 在隔离副本注入版本漂移。GitHub 托管运行、令牌权限、真实候选和正式发布未验证。REL-08 与合并发布 PR 分别等待授权和人工决定。
+- 证据边界　01/08 检查工作流依赖，02–06/09/10 运行真实 Release Please 库并模拟 GitHub 接口，07 在隔离副本注入版本漂移。第一阶段只做本地验证，真实候选见 REL-08，正式发布留待维护者决定。
 - 复盘　REL-02 的 I001 指纹 91b06e733259 仅出现一次，已修复。REL-03 预期红灯单列。临时 Node 24 工具从 npm 取包不可用，改用官方分发包并校验 SHA-256。无熔断，费用和 Token 用量未知。
 
 ## Todo
 
 ## In Progress
 
-- **`REL-08` GitHub 上线与首次候选验收** `[tier: high | route: single | scope: .github/workflows,kanban/BOARD.md | depends: REL-07]`
-  - 获单独授权后开启 Actions 创建 PR 权限，提交、推送获批内容并核对远端运行。AC-05 核对首个候选 PR、日志、版本和检查，保留 PR 打开，无新正式 Release。
-
 ## Blocked
 
 ## Done
+
+- **`REL-08` GitHub 上线与首次候选验收** `[tier: high | route: single | scope: .github/workflows,kanban/BOARD.md | depends: REL-07]`
+  - 获单独授权后开启 Actions 创建 PR 权限，提交、推送获批内容并核对远端运行。AC-05 核对首个候选 PR、日志、版本和检查，保留 PR 打开，无新正式 Release。
+  - 上线　保持默认权限只读，开启 Actions 创建 PR 的仓库选项。推送已有 709cefc、护栏修复 1130fc4 和发布工作流 3daccc3。两笔新增提交在隔离副本分别通过六关，83 项和 89 项通过。
+  - 验收　[首次 Release 运行](https://github.com/owl-owo/ai-engineering-rail/actions/runs/52319273666) 的 check、prepare、candidate 全部成功。日志确认主分支 3daccc3 和候选 cc4af72 各通过 89 项，候选以 3daccc3 为比较基准。核对机器人来源后仅批准[独立 PR 检查](https://github.com/owl-owo/ai-engineering-rail/actions/runs/52319559190)运行，亦通过 89 项。
+  - 差异　PR #1 仅更新 7 处版本文件并新增 CHANGELOG.md。新增功能和问题修复分别来自 709cefc 和 1130fc4，无旧提交或第三方依赖变化。首次比较链接起点应为 v0.1，可查看[从首发到候选的差异](https://github.com/owl-owo/ai-engineering-rail/compare/v0.1...cc4af724923eb1aec1256d0cb1161a8a0abd1fe1)。
+  - 边界　PR 打开且未开启自动合并，最新发布及唯一标签仍为 v0.1。AC-05 场景 09 的真实发版不在授权内。无熔断，费用和 Token 用量未知。
 
 - **`REL-07` 完善发布文档并完成整体验收** `[tier: medium | route: research+single | scope: README.md,README.en.md,docs/release.md,release-please-config.json,tests/test_release.py | depends: REL-06]`
   - 先只读核对版本和安装链路，再完善双语说明、同步和恢复指引。保留历史记录及用户改动。AC-01 至 AC-06 本地验收，列明真实联调缺口。
