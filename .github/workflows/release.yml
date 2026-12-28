@@ -43,10 +43,61 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           # GitHub evaluates env even when an unchanged PR skips this step.
           PR_NUMBER: ${{ fromJSON(steps.release.outputs.pr || '{}').number }}
+        shell: python
         run: |
-          sha=$(gh api "repos/$GITHUB_REPOSITORY/pulls/$PR_NUMBER" --jq .head.sha)
-          [[ "$sha" =~ ^[0-9a-f]{40}$ ]]
-          echo "sha=$sha" >> "$GITHUB_OUTPUT"
+          import base64
+          import json
+          import os
+          import re
+          import subprocess
+
+          repo = os.environ["GITHUB_REPOSITORY"]
+          number = os.environ["PR_NUMBER"]
+
+
+          def api(path, method="GET", **data):
+              command = ["gh", "api", "-X", method, f"repos/{repo}/{path}"]
+              if data:
+                  command += ["--input", "-"]
+              return json.loads(subprocess.check_output(command, input=json.dumps(data).encode()))
+
+
+          pr = api(f"pulls/{number}")
+          head = pr["head"]
+          sha = head["sha"]
+          if not re.fullmatch("[0-9a-f]{40}", sha):
+              raise ValueError("Invalid source SHA")
+
+          # The first tag is v0.1, and the target tag only exists after publication.
+          # Link both generated headings to the unmodified candidate snapshot.
+          prefix = f"https://github.com/{repo}/compare/"
+          heading = f"## [0.2.0]({prefix}v0.1.0...v0.2.0)"
+          if pr["body"] and heading in pr["body"]:
+              if (
+                  pr["state"] != "open" or pr["base"]["ref"] != "main"
+                  or pr["user"]["login"] != "github-actions[bot]"
+                  or head["repo"]["full_name"] != repo
+                  or head["ref"] != "release-please--branches--main"
+              ):
+                  raise ValueError("Unexpected release PR")
+              path = "contents/CHANGELOG.md"
+              file = api(f"{path}?ref={sha}")
+              log = base64.b64decode(file["content"]).decode()
+              if log.count(heading) != 1 or pr["body"].count(heading) != 1:
+                  raise ValueError("Expected one matching release heading in both files")
+              fixed = f"## [0.2.0]({prefix}v0.1...{sha})"
+              api(f"pulls/{number}", "PATCH", body=pr["body"].replace(heading, fixed))
+              result = api(
+                  path, "PUT", branch=head["ref"], sha=file["sha"],
+                  message="docs(release): 修正首发比较链接",
+                  content=base64.b64encode(log.replace(heading, fixed).encode()).decode(),
+              )
+              sha = result["commit"]["sha"]
+
+          if not re.fullmatch("[0-9a-f]{40}", sha):
+              raise ValueError("Invalid candidate SHA")
+          with open(os.environ["GITHUB_OUTPUT"], "a") as output:
+              print(f"sha={sha}", file=output)
 
   candidate:
     needs: prepare

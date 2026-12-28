@@ -24,7 +24,7 @@
 3. 在 Files changed 中核对 `CHANGELOG.md`、[版本清单](../.release-please-manifest.json)、`pyproject.toml`、`uv.lock` 中的 Rail 条目、两份插件清单和双语 README。第三方依赖、TS 示例和历史文档不随版本更新。机器人可能重写候选分支，持久修复应先进入 main。
 4. 确认无误后点击 **Merge pull request**，再点击 **Confirm merge**。保留机器人生成的发布 PR 标题、正文结构及状态标签。无需手工推送 Git 标签。
 
-首发的 Git 标签是 [v0.1](releases/v0.1.md)，清单版本为 `0.1.0`。`bootstrap-sha` 从首发提交之后开始收集记录。首次自动发布时，工具可能把比较链接写成 `compare/v0.1.0...vX.Y.Z`。核对时将起点改为 `v0.1`。如需修正首条历史链接，在发布后分别修正 GitHub Release 说明和主分支日志，保留原标签。后续使用三段式标签。
+首发的 Git 标签是 [v0.1](releases/v0.1.md)，清单版本为 `0.1.0`。首次生成 0.2.0 候选时，`prepare` 将 PR 正文和 CHANGELOG 的比较范围改为 `v0.1...候选提交SHA`。这样在正式标签创建前也能查看差异。链接指向补写链接前的快照，门禁验证补写后的提交。若机器人重建候选，会重新校正链接。后续三段式版本沿用 Release Please 默认链接。
 
 ## 发布后核对
 
