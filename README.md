@@ -2,7 +2,7 @@
 
 ![ai-engineering-rail](assets/readme/hero-zh.svg)
 
-# ai-engineering-rail v0.1
+# ai-engineering-rail 0.1.0 <!-- x-release-please-version -->
 
 为 Antigravity、Claude Code 与 Codex CLI 提供五个工程 Skill。按计划由主 Agent、宿主原生子 Agent 或可选的 owl-delegate 执行任务。Rail 在本地检查代码与任务边界。运行时 Python 脚本只依赖标准库，项目仍需相应的编译器、检查工具和测试框架。
 
@@ -15,12 +15,16 @@
 
 ## 安装与卸载
 
-[阅读 v0.1 发布说明](docs/releases/v0.1.md)。安装器默认接入三个宿主。只用其中一个时，在安装命令末尾加上 `--target antigravity`、`--target claude-code` 或 `--target codex`。安装后请保留源码目录，命令和 Skill 会通过软链接访问它。
+[最新发布](https://github.com/owl-owo/ai-engineering-rail/releases/latest) · [首发说明](docs/releases/v0.1.md) · [维护者发布指南](docs/release.md)
 
-以下命令安装 v0.1。使用本文的三种执行方式时，请从包含该功能的源码目录运行安装器。已有 Codex 安装需重新同步全局规则，并在新会话中使用。
+安装器默认接入三个宿主。只用其中一个时，在安装命令末尾加上 `--target antigravity`、`--target claude-code` 或 `--target codex`。安装后请保留源码目录，命令和 Skill 会通过软链接访问它。
+
+首版 0.1.0 的 Git 标签是 `v0.1`，该版本还不含三种执行方式。要使用执行者分工，请安装包含此功能的版本或从相应源码目录运行安装器。已有 Codex 安装需重新同步全局规则，并在新会话中使用。
 
 ```sh
-git clone --branch v0.1 --depth 1 https://github.com/owl-owo/ai-engineering-rail.git
+tag=v0.1.0  # x-release-please-version
+[ "$tag" = v0.1.0 ] && tag=v0.1
+git clone --branch "$tag" --depth 1 https://github.com/owl-owo/ai-engineering-rail.git
 cd ai-engineering-rail
 export RAIL_ROOT="$PWD"
 bash scripts/install.sh

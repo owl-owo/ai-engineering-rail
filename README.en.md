@@ -2,7 +2,7 @@
 
 ![ai-engineering-rail](assets/readme/hero-en.svg)
 
-# ai-engineering-rail v0.1
+# ai-engineering-rail 0.1.0 <!-- x-release-please-version -->
 
 Five engineering skills for Antigravity, Claude Code and Codex CLI. The plan assigns work to the main agent, a native subagent or the optional owl-delegate skill. Rail checks project changes and dispatch constraints locally. Runtime scripts use the Python standard library. Projects supply their own build and test tools.
 
@@ -10,12 +10,16 @@ The [acceptance scenarios](docs/rule-scenarios.md) cover task handoffs, independ
 
 ## Install and uninstall
 
-Read the [v0.1 release notes](docs/releases/v0.1.md) in Chinese. The installer sets up all three hosts by default. Append `--target antigravity`, `--target claude-code` or `--target codex` to install for a single host. Keep the checkout in place because the CLI and skills link to it.
+[Latest release](https://github.com/owl-owo/ai-engineering-rail/releases/latest) · [First release notes](docs/releases/v0.1.md) · [Release guide for maintainers](docs/release.md) (Chinese)
 
-The commands below install v0.1. For the three executor options described here, run the installer from a checkout that includes this feature. Existing Codex installations need a rules refresh and a new session.
+The installer sets up all three hosts by default. Append `--target antigravity`, `--target claude-code` or `--target codex` to install for a single host. Keep the checkout in place because the CLI and skills link to it.
+
+The first release (0.1.0, tagged `v0.1`) predates the three executor options. To use them, install a release or checkout that includes the feature. Existing Codex installations need a rules refresh and a new session.
 
 ```sh
-git clone --branch v0.1 --depth 1 https://github.com/owl-owo/ai-engineering-rail.git
+tag=v0.1.0  # x-release-please-version
+[ "$tag" = v0.1.0 ] && tag=v0.1
+git clone --branch "$tag" --depth 1 https://github.com/owl-owo/ai-engineering-rail.git
 cd ai-engineering-rail
 export RAIL_ROOT="$PWD"
 bash scripts/install.sh

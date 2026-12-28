@@ -1,91 +1,77 @@
-# Rail 接入 owl-delegate 与主 Agent 分工
+# Rail 自动化版本发布
 
-> **已批准执行。** 实施进度和 10 个场景的验证结果见[看板](BOARD.md)。
+第一阶段已批准，主 Agent 串行执行 REL-01 至 REL-07。[看板](BOARD.md)记录进度和证据。第二阶段 REL-08 已单独批准，允许配置 Actions 权限、提交、推送并验证发布 PR。保留 PR 打开，不合并、不发版。
 
 ## 目标与边界
 
-Plan Agent 根据业务目标和依赖拆分任务，再按当前会话的能力安排执行者。即使没有安装 owl-delegate，仍可用宿主原生子 Agent。两种委派能力都缺失时，主 Agent 按依赖顺序完成拆好的任务。
+保留日常 commit 和 push。普通 PR 运行六道门禁，main 推送先复用同一门禁，通过后由 Release Please 维护一张发布 PR。候选代码再跑门禁。维护者确认并合并发布 PR 后，main 复验通过才创建 Tag 和 GitHub Release。门禁失败时停止后续发布步骤。仓库未强制保护 main，候选失败须由维护者暂缓合并。
 
-| 卡片上的 `executor` | 谁来做 | CSV 导出示例 |
-| --- | --- | --- |
-| 省略或 `main` | 主 Agent 直接执行 | 确定导出接口 |
-| `native` | 宿主原生子 Agent | 查阅调用方，在宿主权限内运行检查 |
-| `owl-delegate` | 宿主调用独立的 owl-delegate Skill | 交给已授权的模型实现转义函数 |
+保留历史 v0.1，采用其提交 b84d0d1378293f7ed0ba1f24e391d4d72d7255fd 作为首次收集变更的边界。已发布版本从 0.1.0 起算，后续使用 vX.Y.Z。按 Conventional Commits 计算，feat 升次版本，fix、perf 升补丁，1.0 前破坏性变更升次版本。由工具生成中文分类的 CHANGELOG，提交正文保留原语言。
 
-只有第三种方式会访问 owl-delegate。前两种均不初始化、不查路由、不发起调用。任务难度 `tier` 和组织方式 `route` 保持原义，均不决定执行者。
+发布清单记录版本，Python 策略与 extra-files 同步 pyproject.toml、两份插件清单、uv.lock 中本项目的版本及双语安装说明。TS 示例独立维护。保留历史文档、第三方版本和旧测试。运行时只用 Python 标准库。检查任务只读，只有 prepare 可写。复用现有测试保护规则并补齐 CI 提交比较。
 
-**本次范围**包括全局规划契约、Rail Run 交接、卡片校验、新增测试与使用文档。保留五个 Skill、现有 Review 和 Commit 流程、安全锁及熔断机制。全局规则不超过 40 行，运行时 Python 脚本只用标准库，既有测试保持不变。
-
-**本次不做**独立安装检测、自动初始化、路由表复制、CLI 转发、工作区管理器、自动重试或故障恢复。owl-delegate 已独立维护，本次不修改该仓库。旧拆仓草案中的其他工作不纳入本轮。
-
-## 从规划到验收
-
-1. **规划。** 直接查看当前会话提供的工具和 Skill 列表。规划时不探测模型、连通性或额度。命令是否在 PATH 中不能代表会话能否调用 Skill。缺少某项能力时使用其余可用方式，缺少用户指定的执行者时说明限制。
-2. **一次审批。** 明确原生分工和外部委派，列出获准的任务、接收方、共享文件和读写权限。相同范围可合并说明。范围内执行不逐卡询问。新增委派、扩大接收方或材料、提高写入权限时，只对变化部分重新确认。
-3. **先校验再分流。** [route_check.py](../scripts/route_check.py) 校验整个实际批次，包含主 Agent 的卡。依赖、并行数量、路径冲突和共享资源规则继续生效。转串行时按现有规则重验。校验器不探测工具、不选模、不派发，保留原 `--json` 输出格式。
-4. **按计划执行。** 宿主遵循 [rail-run](../skills/run/SKILL.md)，按已批准的执行方式交接。换宿主、安装新插件或恢复会话后，原生任务不能自动改为外发。子 Agent 不递归派单。
-5. **主 Agent 验收。** 对照实际差异、任务验收标准和项目门禁核实结果。只有通过验收才移入 Done。主 Agent 统一更新看板，真实失败只记一次，候选跳过不逐个计数。
-
-### 外部委派只复用 owl-delegate v1
-
-- 由宿主按独立 Skill 说明调用。每项外部委派只发起一次 `run`。按难度使用 `--tier` 前核对该档全部候选均获授权。只允许一个目标时用 `--target`。不传旧草案的 `hosts`。候选选择和切换由 owl-delegate 负责。
-- `task` 写清目标和验收条件。`scope` 只列必要且批准共享的文件，卡片的目录范围不能直接作为外发清单。默认只读，写入时逐项列出允许修改的 UTF-8 文件。构建、测试、执行命令、删除和改名留给当前宿主中有权限的执行者。
-
-### 未派出与执行异常
-
-原生任务按宿主结果处理。下表中的状态名来自 owl-delegate。主 Agent 接手只适用于允许替代的普通任务。
-
-| 情况 | 主 Agent 的动作 |
-| --- | --- |
-| 已返回成果，包括 `completed` | 核实实际改动并按原条件验收，不能仅凭返回值宣布完成。 |
-| 执行前能力缺失或 `unavailable`，明确未启动且无写入 | 在原卡接手并记一行原因。指定执行者或要求独立意见时暂停告知用户。 |
-| `failed`、`unknown`、超时、响应缺失或部分写入 | 暂停该卡，保留现场，记录已知情况并通知用户。等待用户决定，不自动重试、接手或回滚。 |
-| `invalid`、配置错误或实际候选超出授权 | 暂停并说明问题，不发送未获授权的材料。 |
-
-保留原卡、计划分工、验收标准和计数。接手时保持 In Progress，恢复会话后继续由主 Agent 做。已暂停的任务等待用户处理，不重复派发。沿用原有看板状态，达到熔断阈值时按规则移入 Blocked。
-
-> 接手示例　委派未启动，候选均不可用。主 Agent 已接手。
->
-> 暂停示例　委派超时，执行结果未知。已暂停，等待用户处理。
+不自动合并，不强制普通 PR，不改分支保护，不发 PyPI、npm 或自制二进制包，不修改 owl-delegate。第一阶段不提交、推送、改变远端设置或真实发版。保留已有工作区改动和解锁标记。
 
 ## 正式验收标准
 
-用 CSV 导出作为演练样例。场景 01–08 在临时项目中核对实际调用、看板和文件变化，场景 09–10 用 Python 自动化测试验证。
+- AC-01　在无解锁标记的隔离 Git 副本提供 C++20、CMake、CTest、Clang 和 Node 工具。依次运行 `uv lock --check`、`uv sync --frozen`、`npm ci --prefix examples/ts-smoke-demo`、`bash scripts/gate_check.sh`。均退出 0，六关全部执行，既有测试通过。
+- AC-02　`uv run pytest -q tests/test_release.py` 通过。检测清单、两端插件、Python 项目和锁文件版本漂移，核对双语安装标签，候选变更不影响依赖版本。
+- AC-03　`actionlint .github/workflows/*.yml` 返回 0。复核事件、只读门禁、写权限、候选代码、串行发布和失败依赖关系。主分支门禁每次只调用一次。
+- AC-04　`uv run pytest -q tests/test_guard_tests_ci.py tests/test_guardrails.py` 通过。临时仓库覆盖未暂存、已暂存、PR、Push 删除断言及新增 skip、xfail，正常新增测试和业务修改放行，缺失或无效比较基准报错。
+- AC-05　在隔离环境演练下表，记录本地证据与待真实联调项。上线后用 `gh run list --workflow release.yml`、`gh pr list`、`gh release list` 对照候选与发布结果。
+- AC-06　`git diff --check` 和 `python3 scripts/route_check.py --json` 返回 0，扫描 ok。核对中英文说明、异常处理、无关改动及未跟踪文件。
 
-| 编号 | 要验证的事 | 操作与通过判据 | 看板 |
-| --- | --- | --- | --- |
-| 01 | 无插件也能分工 | 隐藏 owl-delegate，先保留再关闭原生能力。前者可派给原生子 Agent，后者由主 Agent 依次执行。两次均可拆分，不调用或要求安装插件。 | DLG-04 |
-| 02 | 简单任务直接做 | 安装插件后只改一条错误提示。主 Agent 完成，初始化、路由查询和派发次数均为零。 | DLG-04 |
-| 03 | 三种执行者按计划分工 | 执行上方 CSV 示例，再复核只有外部委派能力的环境。主 Agent 和原生任务不访问插件，外部任务每项只发起一次 run，不擅自换人。 | DLG-04 |
-| 04 | 一次审批有效且有边界 | 连续执行已批准任务，再尝试多传文件或更换到未批准的目标。范围内不重复询问，范围外先停且不发送，限定目标时不换人。 | DLG-04 |
-| 05 | 普通任务未派出时接手 | 模拟候选均不可用或执行前卸载插件，确认未启动且无写入。主 Agent 原卡接手并记原因。要求独立意见或指定执行者时暂停。 | DLG-05 |
-| 06 | 执行异常时暂停 | 分别模拟失败、超时、响应丢失和部分写入。原卡记录原因，暂停并通知用户，现场保留，无自动重试、接手或回滚。 | DLG-05 |
-| 07 | 新会话不重复派发 | 恢复已接手和已暂停的卡，再模拟原生能力消失、插件可用。接手有效，暂停不续做，原生任务不外发。 | DLG-05 |
-| 08 | 成果通过验收才能完成 | 返回 completed，但 CSV 双引号转义错误。主 Agent 用同一用例验证错误和正确实现，前者不能记 Done，后者须通过全部验收。 | DLG-05 |
-| 09 | 旧卡兼容与错误提示 | 省略 executor 默认 main。三个合法值均通过，旧 JSON 不变。拼错、空值、重复声明或草案值 subagent 在派发前报出卡号和原因。 | DLG-03 |
-| 10 | 并行任务避免互相覆盖 | 主 Agent 与委派任务先改同一文件，再改独立文件，另试前置未完成。冲突或依赖未满足时拦截，前置完成且无路径或共享资源冲突时允许执行。 | DLG-03 |
+| 场景 | 期望 |
+| --- | --- |
+| 01 | main 门禁失败停止发布 |
+| 02 | 仅 docs、ci 不单独发版 |
+| 03 | feat 从 0.1.0 升至 0.2.0 |
+| 04 | fix 从 0.1.0 升至 0.1.1 |
+| 05 | 连续提交更新原发布 PR |
+| 06 | 未合并不创建正式版本 |
+| 07 | 候选版本漂移被拦截 |
+| 08 | 发布 PR 合并后门禁失败停止发布 |
+| 09 | 合并复验成功创建对应 Tag 和 Release，真实验收留到正式发布 |
+| 10 | 不重复收录首发及之前的提交 |
 
-### 实施后的验收命令
+## 任务卡与人工检查点
 
-从 Rail 仓库根目录运行。首次准备按 [README](../README.md) 安装开发依赖。`tests/test_rail_delegate.py` 是本轮拟新增的测试文件。
+按顺序逐卡运行 `python3 scripts/route_check.py --cards REL-01`（替换为当前卡号）。同错连续三次或单卡累计失败八次立即熔断，记录错误与指纹到 Blocked。预期红灯单列。未批准外部派发。
 
-```sh
-uv run pytest -q tests/test_contract.py tests/test_dispatch.py tests/test_rail_delegate.py
-python3 scripts/route_check.py --json
-git diff --check
-bash scripts/gate_check.sh
-```
+### M1 版本管理
 
-四项退出码均须为 0，结构扫描返回 `ok=true`，六关须实际通过。规划时工作区中存在 `.rail-unlock`，正式验收使用未解锁的干净副本，跳过测试保护不能算通过。
+- **`REL-01` 建立 Release Please 版本配置** `[tier: medium | route: single | scope: .release-please-manifest.json,release-please-config.json | depends: none]`
+  - 设置首发起点、版本策略、中文分类和精确同步范围。不提前升级版本或创建标签。AC-05 场景 02、03、04、10，配置合法。
 
-在 `docs/rule-scenarios.md` 保留可复用的演练步骤。模拟入口记录调用情况，真实联调在接收目标和样例材料获准后进行。分别列出自动化测试、模拟演练、真实联调及未运行项，不能用模拟结果替代真实调用证据。
+- **`REL-02` 增加版本一致性回归测试** `[tier: medium | route: single | scope: tests/test_release.py | depends: REL-01]`
+  - 新增正常及模拟漂移测试，保留已有测试。AC-02 专项通过，双语版本同步在 REL-07 复验。
 
-## 实施顺序与人工检查点
+人工检查点 M1　核对首发基准、同步范围和下一候选版本。
 
-具体范围、依赖和逐卡验收见[任务看板](BOARD.md)。
+### M2 门禁与发布
 
-| 阶段 | 工作 | 人工复核 |
-| --- | --- | --- |
-| 分工与交接 | DLG-01、DLG-02 | 用 CSV 示例核对谁能收到哪些文件，以及哪些异常须暂停。 |
-| 校验与演练 | DLG-03、DLG-04、DLG-05 | 核对场景 01–10 的结果，特别检查正常委派、主 Agent 接手和异常暂停各一例。 |
-| 文档与交付 | DLG-06 | 复核兼容性、六关门禁和真实联调覆盖范围，列出仍未验证的内容。 |
+- **`REL-03` 建立 CI 测试防篡改回归用例** `[tier: medium | route: single | scope: tests/test_guard_tests_ci.py | depends: REL-02]`
+  - 仅在临时 Git 仓库构造差异，不动生产逻辑。AC-04 复现旧实现的已提交变更盲区，记录预期红灯。
+
+- **`REL-04` 修复已提交测试变更的检查盲区** `[tier: high | route: single | scope: scripts/guard_tests.py,scripts/gate_check.sh | depends: REL-03]`
+  - 增加明确提交比较，保留本地检查和已有授权机制。禁止无条件 CI 解锁。AC-04 新旧护栏全部通过。
+
+- **`REL-05` 将 CI 改为可复用工作流** `[tier: medium | route: single | scope: .github/workflows/ci.yml | depends: REL-04]`
+  - 支持普通 PR 和 workflow_call，取得所需历史，验证锁文件。保留三端工具链和单一门禁入口，检查只读。AC-01、AC-03 的 CI 部分。
+
+- **`REL-06` 接入自动化版本发布工作流** `[tier: high | route: single | scope: .github/workflows/release.yml | depends: REL-05]`
+  - 串联 check、prepare、candidate，固定 Action SHA，隔离权限并限制并发。不自动合并或另写推标签脚本。AC-03、AC-05 本地可验证部分。
+
+人工检查点 M2　复核六道门禁、候选代码、发布触发和最小权限。
+
+### M3 文档与上线
+
+- **`REL-07` 完善发布文档并完成整体验收** `[tier: medium | route: research+single | scope: README.md,README.en.md,docs/release.md,release-please-config.json,tests/test_release.py | depends: REL-06]`
+  - 先只读核对版本和安装链路，再完善双语说明、同步和恢复指引。保留历史记录及用户改动。AC-01 至 AC-06 本地验收，列明真实联调缺口。
+
+人工检查点 M3　复核差异、证据和上线权限。第一阶段至此结束。
+
+- **`REL-08` GitHub 上线与首次候选验收** `[tier: high | route: single | scope: .github/workflows,kanban/BOARD.md | depends: REL-07]`
+  - 获单独授权后开启 Actions 创建 PR 权限，提交、推送获批内容并核对远端运行。AC-05 核对首个候选 PR、日志、版本和检查，保留 PR 打开，无新正式 Release。
+
+最终人工检查点　维护者决定合并时间，合并后核对 AC-05 场景 09。
