@@ -50,6 +50,7 @@ jobs:
           import os
           import re
           import subprocess
+          import time
 
           repo = os.environ["GITHUB_REPOSITORY"]
           number = os.environ["PR_NUMBER"]
@@ -62,9 +63,20 @@ jobs:
               return json.loads(subprocess.check_output(command, input=json.dumps(data).encode()))
 
 
-          pr = api(f"pulls/{number}")
-          head = pr["head"]
-          sha = head["sha"]
+          # The PR API may briefly report the former head after a bot update.
+          branch = "release-please--branches--main"
+          for delay in (0, 1, 2, 4, 8):
+              time.sleep(delay)
+              pr = api(f"pulls/{number}")
+              head = pr["head"]
+              if head["repo"]["full_name"] != repo or head["ref"] != branch:
+                  raise ValueError("Unexpected release branch")
+              sha = api(f"git/ref/heads/{branch}")["object"]["sha"]
+              if sha == head["sha"]:
+                  break
+          else:
+              raise ValueError("Release PR and branch still disagree")
+
           if not re.fullmatch("[0-9a-f]{40}", sha):
               raise ValueError("Invalid source SHA")
 
@@ -76,8 +88,6 @@ jobs:
               if (
                   pr["state"] != "open" or pr["base"]["ref"] != "main"
                   or pr["user"]["login"] != "github-actions[bot]"
-                  or head["repo"]["full_name"] != repo
-                  or head["ref"] != "release-please--branches--main"
               ):
                   raise ValueError("Unexpected release PR")
               path = "contents/CHANGELOG.md"
