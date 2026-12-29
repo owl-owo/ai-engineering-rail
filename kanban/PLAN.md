@@ -1,6 +1,6 @@
 # Rail 自动化版本发布
 
-第一阶段已批准，主 Agent 串行执行 REL-01 至 REL-07。[看板](BOARD.md)记录进度和证据。第二阶段 REL-08 已单独批准，允许配置 Actions 权限、提交、推送并验证发布 PR。保留 PR 打开，不合并、不发版。
+第一阶段 REL-01 至 REL-07 完成本地开发与验收。第二阶段 REL-08 配置 GitHub 并验证候选，REL-09 修正首发比较链接并评审。维护者已单独批准 REL-10 合并发布 PR 并发布 v0.2.0。[看板](BOARD.md)记录进度和证据。
 
 ## 目标与边界
 
@@ -74,4 +74,10 @@
 - **`REL-08` GitHub 上线与首次候选验收** `[tier: high | route: single | scope: .github/workflows,kanban/BOARD.md | depends: REL-07]`
   - 获单独授权后开启 Actions 创建 PR 权限，提交、推送获批内容并核对远端运行。AC-05 核对首个候选 PR、日志、版本和检查，保留 PR 打开，无新正式 Release。
 
-最终人工检查点　维护者决定合并时间，合并后核对 AC-05 场景 09。
+- **`REL-09` 修正首个候选比较链接并整体评审** `[tier: medium | route: research+single | scope: .github/workflows/release.yml,docs/release.md,kanban/BOARD.md,CHANGELOG.md | depends: REL-08]`
+  - 保留 v0.1，验证 PR 正文与更新日志的比较链接可用，复验候选并记录评审结果。
+
+最终人工检查点　维护者决定合并时间。仅在获得发版授权后执行 REL-10。
+
+- **`REL-10` 合并发布 PR 并核验 v0.2.0** `[tier: high | route: single | scope: kanban/PLAN.md,kanban/BOARD.md | depends: REL-09]`
+  - 锁定已通过门禁的候选提交，合并 PR #1。发布完成前暂停其他推送。按 AC-05 场景 09 核对合并提交、门禁、标签、Latest 和源码包，再提交验收记录。

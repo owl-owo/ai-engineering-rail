@@ -1,6 +1,6 @@
 # ai-engineering-rail 任务看板
 
-[Rail 自动化版本发布](PLAN.md) · **REL-01 至 REL-08 已完成。** [0.2.0 发布 PR #1](https://github.com/owl-owo/ai-engineering-rail/pull/1) 已验证，保留打开，未合并、未发版。验收命令见[正式验收标准](PLAN.md#正式验收标准)。
+[Rail 自动化版本发布](PLAN.md) · [发布 PR #1](https://github.com/owl-owo/ai-engineering-rail/pull/1) 已合并，[v0.2.0](https://github.com/owl-owo/ai-engineering-rail/releases/tag/v0.2.0) 已正式发布。验收见 REL-10，遗留风险见 REL-09。验收命令见[正式验收标准](PLAN.md#正式验收标准)。
 
 同错连续 3 次或单卡累计失败 8 次立即停机，记录错误与指纹到 Blocked。人工检查点见计划 M1、M2、M3。
 
@@ -19,6 +19,19 @@
 ## Blocked
 
 ## Done
+
+- **`REL-10` 合并发布 PR 并核验 v0.2.0** `[tier: high | route: single | scope: kanban/PLAN.md,kanban/BOARD.md | depends: REL-09]`
+  - 维护者已批准发版。合并前没有其他已合并待发布的 PR。候选 d1a9b93 在无解锁的隔离副本通过六关，89 项测试通过。按候选 SHA 合并后，4d4ccac 的父提交为 6ffc43b 和 d1a9b93，文件树与验收快照 847aef9 一致。
+  - AC-05 场景 09 通过。合并后唯一待发布的 PR 为 #1。[主分支工作流](https://github.com/owl-owo/ai-engineering-rail/actions/runs/52413997103) 检出 4d4ccac，六关通过，89 项测试通过。Release Please 将 PR 标记为已打标签。v0.2.0 标签与 Latest Release 均指向 4d4ccac，保留 v0.1。
+  - 下载 ZIP 和 tar.gz，逐字节核对 8 个发布文件与 docs/M5-evaluation.md，均与标签一致。PR、更新日志和发布说明保留候选快照链接。[正式版本比较](https://github.com/owl-owo/ai-engineering-rail/compare/v0.1...v0.2.0) 包含链接修正和合并提交。
+  - 本次从合并到核验完成没有其他推送。REL-09 提到的跨推送误发风险仍需单独处理。
+
+- **`REL-09` 修正首个候选比较链接并整体评审** `[tier: medium | route: research+single | scope: .github/workflows/release.yml,docs/release.md,kanban/BOARD.md,CHANGELOG.md | depends: REL-08]`
+  - 仅修正机器人首个发布 PR 正文与候选日志的比较链接。保留 v0.1，不增标签，不合并或发布。AC 为两处链接相同且 GitHub 可比较，最终候选通过门禁，并用 rail-review 检查完整发布差异。
+  - 已修正　cf7124a 和 6ffc43b 已推送到 main，各自在隔离副本通过六关，89 项测试通过。首次远端更新遇到 409（4c512e17b452），PR 接口返回旧 SHA。增加有限等待并核对分支与 PR，模拟 12 项场景通过。[复验](https://github.com/owl-owo/ai-engineering-rail/actions/runs/52323239435) 的 check、prepare、candidate 全部成功，候选 d1a9b93 的六关与 89 项测试通过。[独立 PR 门禁](https://github.com/owl-owo/ai-engineering-rail/actions/runs/52323605819)同样通过。
+  - 证据　[PR #1](https://github.com/owl-owo/ai-engineering-rail/pull/1) 正文与 [CHANGELOG](https://github.com/owl-owo/ai-engineering-rail/blob/d1a9b93b725211593c7fa66d6c1f77823a263dc6/CHANGELOG.md) 均使用[首发至机器人候选的比较](https://github.com/owl-owo/ai-engineering-rail/compare/v0.1...fd375a350edb658e9dc0fcafe6595797bf1952c5)，GitHub 返回首发 b84d0d1 之后 8 个提交。最终 d1a9b93 相对 fd375a3 只修正一行链接。未创建新标签，未合并或发布。
+  - 评审　无解锁的两个隔离 Git 副本按 v0.1 和 6ffc43b 分别对照同一候选树 847aef9。rail review 各 89 项通过，PR 8 个文件退出 0，整体 25 个文件因材料超过 24,000 字符退出 2，按完整 Git 差异补审，无二进制或遗漏文件。实际发布未执行，费用与 Token 未知。
+  - 结论　链接验收完成，当时整体评审未通过。P1 发布前需验证 Release Please 实际选中的合并 SHA，避免后续绿色推送发布之前门禁失败的合并提交。P2 首次发布前改写 PR 正文会让机器人在后续推送重新生成候选，脚本手册第 6 节也未同步 CI 比较基准的语义。
 
 - **`REL-08` GitHub 上线与首次候选验收** `[tier: high | route: single | scope: .github/workflows,kanban/BOARD.md | depends: REL-07]`
   - 获单独授权后开启 Actions 创建 PR 权限，提交、推送获批内容并核对远端运行。AC-05 核对首个候选 PR、日志、版本和检查，保留 PR 打开，无新正式 Release。
