@@ -1,83 +1,70 @@
-# Rail 自动化版本发布
+# 修复跨推送误发风险
 
-第一阶段 REL-01 至 REL-07 完成本地开发与验收。第二阶段 REL-08 配置 GitHub 并验证候选，REL-09 修正首发比较链接并评审。维护者已单独批准 REL-10 合并发布 PR 并发布 v0.2.0。[看板](BOARD.md)记录进度和证据。
+第一阶段 REL-11 至 REL-17 已完成本地开发、模拟和评审。第二阶段 REL-18 已批准提交、推送和验证线上候选，保留发布 PR 打开，不合并、不发版。保留 docs/M5-evaluation.md、已有测试与解锁标记原样。[看板](BOARD.md)记录验收。
 
-## 目标与边界
+## 目标与设计
 
-保留日常 commit 和 push。普通 PR 运行六道门禁，main 推送先复用同一门禁，通过后由 Release Please 维护一张发布 PR。候选代码再跑门禁。维护者确认并合并发布 PR 后，main 复验通过才创建 Tag 和 GitHub Release。门禁失败时停止后续发布步骤。仓库未强制保护 main，候选失败须由维护者暂缓合并。
+A 合并后门禁失败，B 通过不能补发 A。正常发布必须满足本次门禁 SHA、唯一待发布 PR 合并 SHA、标签实际指向三者相同。继续由维护者合并发布 PR 决定发版时间。
 
-保留历史 v0.1，采用其提交 b84d0d1378293f7ed0ba1f24e391d4d72d7255fd 作为首次收集变更的边界。已发布版本从 0.1.0 起算，后续使用 vX.Y.Z。按 Conventional Commits 计算，feat 升次版本，fix、perf 升补丁，1.0 前破坏性变更升次版本。由工具生成中文分类的 CHANGELOG，提交正文保留原语言。
-
-发布清单记录版本，Python 策略与 extra-files 同步 pyproject.toml、两份插件清单、uv.lock 中本项目的版本及双语安装说明。TS 示例独立维护。保留历史文档、第三方版本和旧测试。运行时只用 Python 标准库。检查任务只读，只有 prepare 可写。复用现有测试保护规则并补齐 CI 提交比较。
-
-不自动合并，不强制普通 PR，不改分支保护，不发 PyPI、npm 或自制二进制包，不修改 owl-delegate。第一阶段不提交、推送、改变远端设置或真实发版。保留已有工作区改动和解锁标记。
+- 保留六道门禁、候选复验、版本规则和主分支串行任务。Release Please 固定版本，仅维护候选并显式关闭发布能力。只在调用前检查无法约束其内部重新选择的目标。
+- Python 标准库与 gh 查询完整待发布集合，识别过期、候选、发布、已完成、阻断。核对 PR 的仓库、作者、分支、标签、合并 SHA、清单与已验收提交中的日志。歧义或查询异常即失败。
+- 创建 Git 引用时固定 SHA，读取标签确认后创建 Release，复核成功才更新 PR 状态。重试仅补齐缺失步骤，冲突时禁止覆盖、移动、删除。保留现有最小权限，无新凭据或运行时依赖。
+- 不变更 v0.1、v0.2.0 或处理无关 P2。测试不访问真实发布写接口。正式发布另设人工检查点。
 
 ## 正式验收标准
 
-- AC-01　在无解锁标记的隔离 Git 副本提供 C++20、CMake、CTest、Clang 和 Node 工具。依次运行 `uv lock --check`、`uv sync --frozen`、`npm ci --prefix examples/ts-smoke-demo`、`bash scripts/gate_check.sh`。均退出 0，六关全部执行，既有测试通过。
-- AC-02　`uv run pytest -q tests/test_release.py` 通过。检测清单、两端插件、Python 项目和锁文件版本漂移，核对双语安装标签，候选变更不影响依赖版本。
-- AC-03　`actionlint .github/workflows/*.yml` 返回 0。复核事件、只读门禁、写权限、候选代码、串行发布和失败依赖关系。主分支门禁每次只调用一次。
-- AC-04　`uv run pytest -q tests/test_guard_tests_ci.py tests/test_guardrails.py` 通过。临时仓库覆盖未暂存、已暂存、PR、Push 删除断言及新增 skip、xfail，正常新增测试和业务修改放行，缺失或无效比较基准报错。
-- AC-05　在隔离环境演练下表，记录本地证据与待真实联调项。上线后用 `gh run list --workflow release.yml`、`gh pr list`、`gh release list` 对照候选与发布结果。
-- AC-06　`git diff --check` 和 `python3 scripts/route_check.py --json` 返回 0，扫描 ok。核对中英文说明、异常处理、无关改动及未跟踪文件。
+在干净、无解锁的隔离 Git 副本中，准备 Python 3.12、Node 24、C++20、CMake、CTest、Clang 和 actionlint。以下命令均要求退出 0，红灯及评审材料截断单独记录。
 
-| 场景 | 期望 |
+- AC-01　`uv run pytest -v tests/test_release_guard.py`，覆盖脚本场景，模拟接口记录所有写调用。
+- AC-02　`uv run pytest -v tests/test_release.py`，旧版本同步测试不变且全部通过。
+- AC-03　`actionlint .github/workflows/*.yml`，核对固定 Action、候选专用参数、SHA 输入、只读检查、串行写权限、候选复验及无旁路。
+- AC-04　依次执行 `uv lock --check`、`uv sync --frozen`、`npm ci --prefix examples/ts-smoke-demo`、`RAIL_GUARD_BASE="$(git rev-parse 'v0.2.0^{commit}')" bash scripts/gate_check.sh`。六关全过，保留原有 89 项，无跳过或断言削弱。
+- AC-05　T07–T09 以不同 SHA 模拟连续推送，要求命令非零、日志含冲突 SHA 与 PR 号，Tag、Release、标签写入均为零。
+- AC-06　正常发布三处 SHA 一致，重复执行和部分中断后不重复创建，不覆盖冲突，最终 PR 标记为 autorelease: tagged。
+- AC-07　`git diff --check`、`python3 scripts/route_check.py --json` 通过。用 `rail review` 评审全部变更，材料不全时补审，核对权限、竞态、错误路径和测试有效性，无未解决 P0、P1。
+- AC-08　第二阶段用 `gh run list --workflow release.yml --limit 5`、`gh pr list --base main`、`gh release list`、`git ls-remote origin 'refs/tags/*'` 检查真实线上候选、门禁和历史版本，无新正式发布。
+
+## 回归场景
+
+| 范围 | 验收行为 |
 | --- | --- |
-| 01 | main 门禁失败停止发布 |
-| 02 | 仅 docs、ci 不单独发版 |
-| 03 | feat 从 0.1.0 升至 0.2.0 |
-| 04 | fix 从 0.1.0 升至 0.1.1 |
-| 05 | 连续提交更新原发布 PR |
-| 06 | 未合并不创建正式版本 |
-| 07 | 候选版本漂移被拦截 |
-| 08 | 发布 PR 合并后门禁失败停止发布 |
-| 09 | 合并复验成功创建对应 Tag 和 Release，真实验收留到正式发布 |
-| 10 | 不重复收录首发及之前的提交 |
+| 正常 | T01 feat、T02 fix 维护候选，T03 仅 docs 不单独发版，T04 合并 SHA 匹配，T05 发布三处一致，T06 候选复验 |
+| 跨推送 | T07 A 失败 B 修复、T08 B 文档、T09 A 未发 B 前移均阻断，T10 旧任务跳过，T11 多 PR 阻断，T12 校验后前移不改目标，T13 普通 PR 不发版，T14 跨页查全 |
+| 异常 | T15 超时及 403/500，T16 JSON 或字段异常，T17 来源异常，T18 版本冲突，T19 日志异常，T20 非法 SHA，T21 同名标签冲突，T22 创建后标签不符，均停止 |
+| 恢复 | T23 标签已建，T24 已发待补 PR 状态，T25 重复运行，T26 Release 冲突，T27 写入失败，T28 PR 状态部分失败。安全补齐或明确阻断 |
 
-## 任务卡与人工检查点
+## 任务卡与检查点
 
-按顺序逐卡运行 `python3 scripts/route_check.py --cards REL-01`（替换为当前卡号）。同错连续三次或单卡累计失败八次立即熔断，记录错误与指纹到 Blocked。预期红灯单列。未批准外部派发。
+每卡开工前执行 `python3 scripts/route_check.py --cards REL-11`（替换为当前卡号）。同错连续三次或单卡累计八次熔断。按阶段报告，不越过授权范围。
 
-### M1 版本管理
+- **`REL-11` 复现跨推送误发并确认接口行为** `[tier: high | route: research+single | scope: .github/workflows,docs/release.md,kanban/BOARD.md | depends: REL-10]`
+  - 只读检查现有发布链路，用真实库和模拟接口验证 A 失败、B 通过时仍选 A。保留复现证据，不写远端。
 
-- **`REL-01` 建立 Release Please 版本配置** `[tier: medium | route: single | scope: .release-please-manifest.json,release-please-config.json | depends: none]`
-  - 设置首发起点、版本策略、中文分类和精确同步范围。不提前升级版本或创建标签。AC-05 场景 02、03、04、10，配置合法。
+- **`REL-12` 建立发布保护回归测试** `[tier: high | route: single | scope: tests/test_release_guard.py | depends: REL-11]`
+  - 新增独立测试，覆盖计划中的 T01–T28。AC-01、05 先验证核心场景红灯和远端写入断言，不改旧测试。
 
-- **`REL-02` 增加版本一致性回归测试** `[tier: medium | route: single | scope: tests/test_release.py | depends: REL-01]`
-  - 新增正常及模拟漂移测试，保留已有测试。AC-02 专项通过，双语版本同步在 REL-07 复验。
+M1　确认误发复现与测试红灯。
 
-人工检查点 M1　核对首发基准、同步范围和下一候选版本。
+- **`REL-13` 实现发布决策与目标 SHA 校验** `[tier: high | route: single | scope: scripts/release_guard.py | depends: REL-12]`
+  - 实现分页查询、PR 身份与合并提交核对、过期任务和异常处理。AC-05 及决策测试通过。
 
-### M2 门禁与发布
+- **`REL-14` 实现精确发布与幂等恢复** `[tier: high | route: single | scope: scripts/release_guard.py | depends: REL-13]`
+  - 显式绑定标签目标，核验发布说明、Release 与 PR 状态。AC-01、06 的脚本场景通过。
 
-- **`REL-03` 建立 CI 测试防篡改回归用例** `[tier: medium | route: single | scope: tests/test_guard_tests_ci.py | depends: REL-02]`
-  - 仅在临时 Git 仓库构造差异，不动生产逻辑。AC-04 复现旧实现的已提交变更盲区，记录预期红灯。
+- **`REL-15` 接入 GitHub Actions 发布工作流** `[tier: high | route: single | scope: .github/workflows/release.yml | depends: REL-14]`
+  - 候选和发布分离，保留主分支门禁、候选复验、并发与最小权限。AC-03 及工作流场景通过。
 
-- **`REL-04` 修复已提交测试变更的检查盲区** `[tier: high | route: single | scope: scripts/guard_tests.py,scripts/gate_check.sh | depends: REL-03]`
-  - 增加明确提交比较，保留本地检查和已有授权机制。禁止无条件 CI 解锁。AC-04 新旧护栏全部通过。
+M2　确认唯一写路径绑定已验收 SHA，异常时无误发。
 
-- **`REL-05` 将 CI 改为可复用工作流** `[tier: medium | route: single | scope: .github/workflows/ci.yml | depends: REL-04]`
-  - 支持普通 PR 和 workflow_call，取得所需历史，验证锁文件。保留三端工具链和单一门禁入口，检查只读。AC-01、AC-03 的 CI 部分。
+- **`REL-16` 更新发布指南与失败恢复说明** `[tier: medium | route: single | scope: docs/release.md | depends: REL-15]`
+  - 说明阻断、重试、旧候选和版本恢复，核对命令与真实脚本行为。
 
-- **`REL-06` 接入自动化版本发布工作流** `[tier: high | route: single | scope: .github/workflows/release.yml | depends: REL-05]`
-  - 串联 check、prepare、candidate，固定 Action SHA，隔离权限并限制并发。不自动合并或另写推标签脚本。AC-03、AC-05 本地可验证部分。
+- **`REL-17` 全量门禁与 rail-review 整体评审** `[tier: high | route: research+single | scope: scripts/release_guard.py,.github/workflows/release.yml,tests/test_release_guard.py,docs/release.md,kanban/BOARD.md | depends: REL-16]`
+  - 先核对完整差异与上下游，再在干净副本执行 AC-01 至 AC-07。无未解决 P0、P1，记录证据与缺口。
 
-人工检查点 M2　复核六道门禁、候选代码、发布触发和最小权限。
+M3　第一阶段通过后，维护者已单独批准 REL-18 上线。
 
-### M3 文档与上线
+- **`REL-18` 提交推送并验证线上工作流** `[tier: high | route: single | scope: .github/workflows/release.yml,scripts/release_guard.py,tests/test_release_guard.py,docs/release.md,kanban | depends: REL-17]`
+  - 用 rail-commit 提交推送，按 AC-08 检查线上候选，不合并、不发版。
 
-- **`REL-07` 完善发布文档并完成整体验收** `[tier: medium | route: research+single | scope: README.md,README.en.md,docs/release.md,release-please-config.json,tests/test_release.py | depends: REL-06]`
-  - 先只读核对版本和安装链路，再完善双语说明、同步和恢复指引。保留历史记录及用户改动。AC-01 至 AC-06 本地验收，列明真实联调缺口。
-
-人工检查点 M3　复核差异、证据和上线权限。第一阶段至此结束。
-
-- **`REL-08` GitHub 上线与首次候选验收** `[tier: high | route: single | scope: .github/workflows,kanban/BOARD.md | depends: REL-07]`
-  - 获单独授权后开启 Actions 创建 PR 权限，提交、推送获批内容并核对远端运行。AC-05 核对首个候选 PR、日志、版本和检查，保留 PR 打开，无新正式 Release。
-
-- **`REL-09` 修正首个候选比较链接并整体评审** `[tier: medium | route: research+single | scope: .github/workflows/release.yml,docs/release.md,kanban/BOARD.md,CHANGELOG.md | depends: REL-08]`
-  - 保留 v0.1，验证 PR 正文与更新日志的比较链接可用，复验候选并记录评审结果。
-
-最终人工检查点　维护者决定合并时间。仅在获得发版授权后执行 REL-10。
-
-- **`REL-10` 合并发布 PR 并核验 v0.2.0** `[tier: high | route: single | scope: kanban/PLAN.md,kanban/BOARD.md | depends: REL-09]`
-  - 锁定已通过门禁的候选提交，合并 PR #1。发布完成前暂停其他推送。按 AC-05 场景 09 核对合并提交、门禁、标签、Latest 和源码包，再提交验收记录。
+M4　上线验收后保留候选打开，正式发版由维护者另行批准。

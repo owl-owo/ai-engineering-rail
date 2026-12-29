@@ -1,10 +1,19 @@
 # ai-engineering-rail 任务看板
 
-[Rail 自动化版本发布](PLAN.md) · [发布 PR #1](https://github.com/owl-owo/ai-engineering-rail/pull/1) 已合并，[v0.2.0](https://github.com/owl-owo/ai-engineering-rail/releases/tag/v0.2.0) 已正式发布。验收见 REL-10，遗留风险见 REL-09。验收命令见[正式验收标准](PLAN.md#正式验收标准)。
+[修复跨推送误发风险](PLAN.md) · **REL-11 至 REL-18 已完成。** [0.2.1 发布 PR #2](https://github.com/owl-owo/ai-engineering-rail/pull/2) 保持打开，未合并、未发布。历史发版证据见 REL-10。
 
 同错连续 3 次或单卡累计失败 8 次立即停机，记录错误与指纹到 Blocked。人工检查点见计划 M1、M2、M3。
 
-## 第一阶段验收记录
+## 跨推送误发保护验收
+
+- M1　真实 Release Please 库搭配模拟接口重现旧提交误发，见 REL-11 和 REL-12。由主 Agent 先写测试再实施，全程核对新增测试哈希。
+- M2　分离维护候选与正式发布。模拟通过 T01–T28，重点确认旧提交无法通过后续推送发布，四个写入步骤均可中断重试。
+- M3　rail review 门禁 136 项通过，初次材料超出 24,000 字符，退出 2。按文档与工作流、脚本与测试两组补跑 rail review --staged，分别退出 0、各 136 项通过。两份差异拼接与完整 6 文件差异逐字节一致。补审权限、目标 SHA、重试、冲突、测试真实性与调用关系，无未解决的 P0、P1。
+- M4　[发布 PR #2](https://github.com/owl-owo/ai-engineering-rail/pull/2) 仅改动 8 个版本文件，正文与 CHANGELOG 条目一致。候选 b72ca78 及基于 efc845f 的测试合并 a330618 各通过 136 项测试。仅批准[独立 PR 门禁](https://github.com/owl-owo/ai-engineering-rail/actions/runs/52422899016)运行，未审批或合并 PR。远端标签和 Release 清单保持不变，Latest 为 v0.2.0。
+- 第一阶段边界　远端仅做只读核验，未运行新工作流的真实写入。GitHub 多步操作不具备事务性，若标签创建后主分支前移，按[恢复指南](../docs/release.md)人工核查。AC-08 在第二阶段执行，正式发布另行批准。保留原工作区 M5 改动。
+- 复盘　REL-11 和 REL-15 的调研及模拟工具各纠正一次，见对应卡片。无重复失败指纹、无熔断。费用与 Token 未知。
+
+## 历史记录 · 自动化版本发布 REL-01 至 REL-10
 
 - M1　保留 v0.1 和 0.1.0。按 709cefc 的 feat 模拟得到 v0.2.0。插件、Python、锁文件与双语安装版本同步，不改 TS 示例。首次自动生成的比较链接起点为 v0.1.0，需核对为 v0.1，见[发布指南](../docs/release.md)。
 - M2　仅 prepare 具备写权限。主分支门禁失败会阻断 prepare，候选按 PR 提交 SHA 复验。无分支保护时，候选检查失败须由维护者暂缓合并。
@@ -19,6 +28,38 @@
 ## Blocked
 
 ## Done
+
+- **`REL-18` 提交推送并验证线上工作流** `[tier: high | route: single | scope: .github/workflows/release.yml,scripts/release_guard.py,tests/test_release_guard.py,docs/release.md,kanban | depends: REL-17]`
+  - 用 rail-commit 提交推送，按 AC-08 检查线上候选，不合并、不发版。
+  - AC-08 通过。efc845f 包含工作流、发布保护脚本、47 项新增测试与发布指南。在隔离副本通过六关，136 项测试通过，推送 main 后[发布工作流](https://github.com/owl-owo/ai-engineering-rail/actions/runs/52422717331)的 check、prepare 和 candidate 均成功。日志确认决策为 candidate，skip-github-release 为 true。
+
+- **`REL-17` 全量门禁与 rail-review 整体评审** `[tier: high | route: research+single | scope: scripts/release_guard.py,.github/workflows/release.yml,tests/test_release_guard.py,docs/release.md,kanban/BOARD.md | depends: REL-16]`
+  - 先核对完整差异与上下游，再在干净副本执行 AC-01 至 AC-07。无未解决 P0、P1，记录证据与缺口。
+  - AC-01 至 AC-07 本地通过。基于 main 6d4a91d，在无解锁隔离 Git 副本 acceptance 验收树 80b327e（本卡归档前）。Python 3.12.16、Node 24.24.0、actionlint 1.7.12。锁文件、依赖安装、actionlint、route_check、差异格式均退出 0。专项 47 + 6 通过，v0.2.0 基准的 gate_check.sh 退出 0，136/136 通过。另用模拟 gh 运行三个跨推送 CLI 场景，均按预期退出 1，包含 PR 和两个 SHA，写入次数为 0。
+
+- **`REL-16` 更新发布指南与失败恢复说明** `[tier: medium | route: single | scope: docs/release.md | depends: REL-15]`
+  - 说明阻断、重试、旧候选和版本恢复，核对命令与真实脚本行为。
+  - docs/release.md 补充 SHA 规则、分步写入、重试和人工恢复。gh pr view 1、git ls-remote、gh release view v0.2.0 只读交叉核验 4d4ccac，git diff --check 退出 0。
+
+- **`REL-15` 接入 GitHub Actions 发布工作流** `[tier: high | route: single | scope: .github/workflows/release.yml | depends: REL-14]`
+  - 候选和发布分离，保留主分支门禁、候选复验、并发与最小权限。AC-03 及工作流场景通过。
+  - prepare 检出门禁 SHA，发布由 guard 绑定目标，Release Please 仅在 candidate 模式运行。actionlint 与新增测试 47 项通过。T01–03 真实库搭配模拟接口得到 0.3.0、0.2.1、无候选，T06 校验 YAML 依赖、SHA、权限。初次模拟错误读取创建结果的 updates，指纹 ad39810b8cba 一次，改为从 buildPullRequests 读取后 node flow.cjs 退出 0。
+
+- **`REL-14` 实现精确发布与幂等恢复** `[tier: high | route: single | scope: scripts/release_guard.py | depends: REL-13]`
+  - 显式绑定标签目标，核验发布说明、Release 与 PR 状态。AC-01、06 的脚本场景通过。
+  - 新增提交快照读取、发布与核验。pytest -k "not workflow_only" 46 项通过，ruff、mypy --strict 与测试哈希核对退出 0。只读检查 v0.2.0 真实标签、Release 与日志通过，当前 main 决策为 candidate。写操作仅在模拟接口执行。
+
+- **`REL-13` 实现发布决策与目标 SHA 校验** `[tier: high | route: single | scope: scripts/release_guard.py | depends: REL-12]`
+  - 实现分页查询、PR 身份与合并提交核对、过期任务和异常处理。AC-05 及决策测试通过。
+  - scripts/release_guard.py 实现分页、身份、SHA 和过期判断。pytest -k 决策组 27 项通过，含 T07–09、T14，检查非零、双 SHA、PR 号和空写入记录。ruff、mypy --strict 与测试哈希核对退出 0。发布入口暂时关闭，下一卡接入。
+
+- **`REL-12` 建立发布保护回归测试** `[tier: high | route: single | scope: tests/test_release_guard.py | depends: REL-11]`
+  - 新增独立测试，覆盖计划中的 T01–T28。AC-01、05 先验证核心场景红灯和远端写入断言，不改旧测试。
+  - 新增 47 项，sha256 c47ec6b6d95b2ca8558a14ffa16991662b3a921fa6c08e70c73e36fe265afe19。预期红灯两项，node red.cjs 用真实 Manifest.createReleases 与模拟写接口断言零写入，实际尝试 A 一次，退出 1。pytest -k workflow_only 退出 1，旧 Action 未禁用发布。T01–03、06 结合工作流与库模拟，T04–05、07–28 使用命令级模拟。未改旧测试。
+
+- **`REL-11` 复现跨推送误发并确认接口行为** `[tier: high | route: research+single | scope: .github/workflows,docs/release.md,kanban/BOARD.md | depends: REL-10]`
+  - 只读检查现有发布链路，用真实库和模拟接口验证 A 失败、B 通过时仍选 A。保留复现证据，不写远端。
+  - 只读核对工作流、ci.yml、清单、发布指南、真实 PR #1 与标签。以 release-please 17.13.1 的 Manifest.fromManifest 加载本仓库配置，模拟 pullRequestIterator(MERGED) 仅返回带 pending 的 #1（合并 SHA 为 40 个 a），门禁 SHA 为 40 个 b。node stale.cjs 退出 0，buildReleases()[0].sha 仍为 A。gh 参数冲突 d4a50749fa02 一次，改用 --paginate --slurp 后由 Python 解析，复验退出 0。
 
 - **`REL-10` 合并发布 PR 并核验 v0.2.0** `[tier: high | route: single | scope: kanban/PLAN.md,kanban/BOARD.md | depends: REL-09]`
   - 维护者已批准发版。合并前没有其他已合并待发布的 PR。候选 d1a9b93 在无解锁的隔离副本通过六关，89 项测试通过。按候选 SHA 合并后，4d4ccac 的父提交为 6ffc43b 和 d1a9b93，文件树与验收快照 847aef9 一致。
