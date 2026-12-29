@@ -2,7 +2,7 @@
 
 ![ai-engineering-rail](assets/readme/hero-zh.svg)
 
-# ai-engineering-rail 0.1.0 <!-- x-release-please-version -->
+# ai-engineering-rail 0.2.0 <!-- x-release-please-version -->
 
 为 Antigravity、Claude Code 与 Codex CLI 提供五个工程 Skill。按计划由主 Agent、宿主原生子 Agent 或可选的 owl-delegate 执行任务。Rail 在本地检查代码与任务边界。运行时 Python 脚本只依赖标准库，项目仍需相应的编译器、检查工具和测试框架。
 
@@ -22,7 +22,7 @@
 首版 0.1.0 的 Git 标签是 `v0.1`，该版本还不含三种执行方式。要使用执行者分工，请安装包含此功能的版本或从相应源码目录运行安装器。已有 Codex 安装需重新同步全局规则，并在新会话中使用。
 
 ```sh
-tag=v0.1.0  # x-release-please-version
+tag=v0.2.0  # x-release-please-version
 [ "$tag" = v0.1.0 ] && tag=v0.1
 git clone --branch "$tag" --depth 1 https://github.com/owl-owo/ai-engineering-rail.git
 cd ai-engineering-rail

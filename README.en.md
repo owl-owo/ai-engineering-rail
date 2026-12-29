@@ -2,7 +2,7 @@
 
 ![ai-engineering-rail](assets/readme/hero-en.svg)
 
-# ai-engineering-rail 0.1.0 <!-- x-release-please-version -->
+# ai-engineering-rail 0.2.0 <!-- x-release-please-version -->
 
 Five engineering skills for Antigravity, Claude Code and Codex CLI. The plan assigns work to the main agent, a native subagent or the optional owl-delegate skill. Rail checks project changes and dispatch constraints locally. Runtime scripts use the Python standard library. Projects supply their own build and test tools.
 
@@ -17,7 +17,7 @@ The installer sets up all three hosts by default. Append `--target antigravity`,
 The first release (0.1.0, tagged `v0.1`) predates the three executor options. To use them, install a release or checkout that includes the feature. Existing Codex installations need a rules refresh and a new session.
 
 ```sh
-tag=v0.1.0  # x-release-please-version
+tag=v0.2.0  # x-release-please-version
 [ "$tag" = v0.1.0 ] && tag=v0.1
 git clone --branch "$tag" --depth 1 https://github.com/owl-owo/ai-engineering-rail.git
 cd ai-engineering-rail
