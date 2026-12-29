@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.2.2](https://github.com/owl-owo/ai-engineering-rail/compare/v0.2.1...v0.2.2) (2026-12-29)
+
+
+### 问题修复
+
+* **release:** 新建 Release 暂未出现在列表时有限重试 ([e24a8ed](https://github.com/owl-owo/ai-engineering-rail/commit/e24a8edf30255884569b9b665a508dda74492230))
+
 ## [0.2.1](https://github.com/owl-owo/ai-engineering-rail/compare/v0.2.0...v0.2.1) (2026-12-29)
 
 
