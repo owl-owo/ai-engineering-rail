@@ -7,6 +7,7 @@ import os
 import re
 import subprocess
 import sys
+import time
 from typing import Any
 from urllib.parse import quote
 
@@ -161,10 +162,18 @@ def release_exists(spec: Record) -> bool:
     return True
 
 
-def verify(spec: Record) -> None:
+def verify(spec: Record, *, just_created: bool = False) -> None:
     tag = spec["tag_name"]
-    require(tag_exists(tag, spec["target_commitish"]), f"Missing tag {tag}")
-    require(release_exists(spec), f"Missing release {tag}")
+    # A successful create can precede visibility in the releases list.
+    delays = (0, 1, 2, 4) if just_created else (0,)
+    for delay in delays:
+        if delay:
+            print(f"Release {tag} not visible yet, retrying in {delay}s", flush=True)
+            time.sleep(delay)
+        require(tag_exists(tag, spec["target_commitish"]), f"Missing tag {tag}")
+        if release_exists(spec):
+            return
+    raise ValueError(f"Missing release {tag}")
 
 
 def publish(pr: Record, sha: str, spec: Record) -> None:
@@ -194,7 +203,7 @@ def publish(pr: Record, sha: str, spec: Record) -> None:
         # GitHub ignores target_commitish when the tag already exists.
         require(tag_exists(tag, sha), f"Missing tag {tag}")
         api("releases", method="POST", **spec, make_latest="true")
-    verify(spec)
+    verify(spec, just_created=not released)
 
     # Add first: even if the next call fails the PR remains discoverable on retry.
     path = f"issues/{number}/labels"
