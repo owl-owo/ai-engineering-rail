@@ -26,6 +26,20 @@
 
 首发的 Git 标签是 [v0.1](releases/v0.1.md)，清单版本为 `0.1.0`。首次生成 0.2.0 候选时，`prepare` 将 PR 正文和 CHANGELOG 的比较范围改为 `v0.1...候选提交SHA`。这样在正式标签创建前也能查看差异。链接指向补写链接前的快照，门禁验证补写后的提交。若机器人重建候选，会重新校正链接。后续三段式版本沿用 Release Please 默认链接。
 
+## 合并后如何决定能否发布
+
+**哪次提交通过门禁，就只允许给那次提交打标签。** Release Please 只负责维护候选，工作流设置了 `skip-github-release: true`。正式发布由 `prepare` 在串行任务中运行[发布保护脚本](../scripts/release_guard.py)。
+
+| 检查结果 | 工作流行为 |
+| --- | --- |
+| 开始检查时 `main` 已前移 | `skip`，跳过过期任务 |
+| 没有已合并且带 `autorelease: pending` 的 PR | `candidate`，交给 Release Please 维护候选 |
+| 唯一待发布 PR 由本仓库机器人从发布分支合并，合并 SHA 等于本次门禁 SHA | `publish`，校验版本并发布 |
+| 重跑已标记 `autorelease: tagged` 的同一合并提交 | `complete`，核验已有结果 |
+| 查询失败、多个待发布 PR、身份异常、SHA 不符或版本冲突 | 任务报 `[RELEASE BLOCKED]` 并停止 |
+
+脚本从通过门禁的提交读取版本清单和 CHANGELOG，核对 PR 标题及第一条版本记录。创建 Git 标签时指定完整提交 SHA，读取标签确认指向后再创建正式 Release。核对 Release 内容和标签后，先添加 `autorelease: tagged`，再移除 `autorelease: pending`。这些操作分步完成，中途失败时可能已创建部分对象。
+
 ## 发布后核对
 
 打开 [Releases](https://github.com/owl-owo/ai-engineering-rail/releases)，确认新版本标为 Latest，标签指向发布 PR 的合并提交，ZIP 和 tar.gz 源码包可下载。也可以在仓库目录用 GitHub CLI 只读核对。
@@ -34,15 +48,30 @@
 gh run list --workflow release.yml --limit 5
 gh pr list --base main
 gh release view --json tagName,url
+
+# 以已发布的 PR #1 为例，核对其他版本时同时替换编号和标签
+gh pr view 1 --json mergeCommit,labels
+git ls-remote origin refs/tags/v0.2.0
+gh release view v0.2.0 --json tagName,targetCommitish,isDraft,isPrerelease
 ```
+
+核对 `check` 日志中的检出 SHA、PR 的 `mergeCommit.oid` 和远端 Git 标签指向。三者必须一致。单看 Release 页面上的版本号或工作流绿灯无法确认这一点。
+
+## 发布中断后如何恢复
+
+假设发布 PR 合并为 A，门禁失败。即使随后修复的提交 B 通过门禁，B 的工作流也会报告旧 PR 号、A 和 B 两个 SHA，并停止发布。先核对 PR、标签和 Release 的实际状态，再选择恢复方式。
+
+1. **临时故障且 main 仍为 A**。在 Actions 中重跑 A 的失败任务。标签已存在且正确时复用它。Release 内容也一致时只补齐 PR 标签。重跑不会覆盖已有发布。
+2. **A 有缺陷或 main 已前移，尚无标签和 Release**。维护者确认放弃旧候选后，在修复 PR 中撤销旧发布 PR 引入的版本和日志变化，保留业务修复，核对版本清单、锁文件、插件和双语 README。确认原发布任务已停止、远端仍无发布对象后，由维护者移除旧 PR 的 `autorelease: pending`，再合并修复 PR。重新审核机器人生成的候选及完整日志，确认包含修复后再决定是否合并。
+3. **标签或 Release 已存在且 main 已前移**。旧任务会跳过。暂停自动发布，由维护者核对原门禁、实际提交和发布说明。若已正确发布，仅修复 PR 状态。若有冲突或已发版本包含缺陷，保留历史标签，人工处理冲突并准备新版本。不要移动同名标签或把旧 PR 标成已发布来绕过检查。
 
 ## 出错时
 
 | 现象 | 处理 |
 | --- | --- |
-| `check` 失败 | 打开失败步骤。在干净副本运行 `uv lock --check`、`uv sync --frozen`、`npm ci --prefix examples/ts-smoke-demo` 和 `bash scripts/gate_check.sh`。修复后再次推送。 |
+| `check` 失败 | 打开失败步骤。在干净副本运行 `uv lock --check`、`uv sync --frozen`、`npm ci --prefix examples/ts-smoke-demo` 和 `bash scripts/gate_check.sh`。涉及发布 PR 时按上节恢复。 |
 | 看到 `RAIL_GUARD_BASE` 错误 | 核对完整历史和基准 SHA。PR 比较目标分支提交与测试合并结果，Push 比较推送前后，候选比较 main 与 PR 提交。基准缺失、全零或对象不可读时检查失败。 |
 | 第五关拦截测试变更 | 检查 `git diff <基准SHA> HEAD -- tests/`。恢复误删断言或移除跳过标记。CI 不采纳工作区解锁标记。确需修改旧测试时先人工评审处理。 |
 | 未创建 PR | 检查是否有可发布提交、是否已存在发布 PR、主分支是否前移、Actions 权限是否允许创建 PR。机器人触发的独立 PR 工作流若等待审批，可在 PR 页面核实后批准运行。 |
 | `candidate` 报版本不一致 | 检查版本配置和 README 的 `x-release-please-version` 标记。修复后核对重新生成的候选。若内容未刷新，先确认机器人实际更新了候选提交。 |
-| 合并后未发布 | 查看合并提交对应的 `check` 和 `prepare`，检查 PR 状态标签、写权限和现有 Release。临时错误可重跑失败任务。若合并提交本身有缺陷，先核对待发布目标 SHA，避免后续推送误发旧提交。 |
+| 合并后未发布 | 查看合并提交对应的 `check` 和 `prepare`，检查 PR 状态标签、写权限和现有 Release。多个待发布 PR 需逐一核对，禁止批量清除状态。 |

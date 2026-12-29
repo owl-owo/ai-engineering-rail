@@ -27,16 +27,20 @@ jobs:
     outputs:
       candidate_sha: ${{ steps.candidate.outputs.sha }}
     steps:
-      # Release Please reads main by name. Skip superseded runs after a newer push.
-      - id: main
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      # Only this step may create a tag or release, always at the checked SHA.
+      - id: decision
         env:
           GH_TOKEN: ${{ github.token }}
-        run: |
-          sha=$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq .object.sha)
-          echo "sha=$sha" >> "$GITHUB_OUTPUT"
+        run: python3 scripts/release_guard.py
       - id: release
-        if: steps.main.outputs.sha == github.sha
+        if: steps.decision.outputs.mode == 'candidate'
         uses: googleapis/release-please-action@27f1e904f8f8f51ba798e71484ab92895a74d0dc # v5.0.4
+        with:
+          skip-github-release: true
       - id: candidate
         if: steps.release.outputs.prs_created == 'true'
         env:
