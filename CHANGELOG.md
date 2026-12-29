@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.2.1](https://github.com/owl-owo/ai-engineering-rail/compare/v0.2.0...v0.2.1) (2026-12-29)
+
+
+### 问题修复
+
+* **release:** 仅允许发布通过门禁的发布 PR 合并提交 ([efc845f](https://github.com/owl-owo/ai-engineering-rail/commit/efc845fbf8b90fae2239116b8ddb6d6d8471357a))
+
 ## [0.2.0](https://github.com/owl-owo/ai-engineering-rail/compare/v0.1...fd375a350edb658e9dc0fcafe6595797bf1952c5) (2026-12-28)
 
 
