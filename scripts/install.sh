@@ -60,10 +60,8 @@ resolve_repo_dir() {
 
 REPO_DIR="$(resolve_repo_dir)"
 
-link_dir() {
-  local src="$1"
-  local dst="$2"
-  mkdir -p "$(dirname "$dst")"
+check_link() {
+  local src="$1" dst="$2"
   if [[ -L "$dst" ]]; then
     if [[ "$(readlink "$dst")" != "$src" ]]; then
       echo "[error] 保留其他来源的链接: $dst" >&2
@@ -72,7 +70,14 @@ link_dir() {
   elif [[ -e "$dst" ]]; then
     echo "[error] 目标已存在且非软链，为安全起见未覆盖: ${dst}" >&2
     exit 1
-  else
+  fi
+}
+
+link_dir() {
+  local src="$1" dst="$2"
+  check_link "$src" "$dst"
+  if [[ ! -L "$dst" ]]; then
+    mkdir -p "$(dirname "$dst")"
     ln -s "$src" "$dst"
   fi
 }
@@ -84,18 +89,19 @@ unlink_dir() {
   fi
 }
 
+SKILLS=(init run fix-bug review commit prune)
+
 sync_skills() {
   local root="$1" name src dst
-  for name in cpp-review py-review ts-review; do
+  for name in cpp-review py-review ts-review explore; do
     unlink_dir "$root/rail-$name" "$REPO_DIR/skills/$name"
   done
-  for name in init run review commit prune; do
+  for name in "${SKILLS[@]}"; do
     src="$REPO_DIR/skills/$name"
     dst="$root/rail-$name"
     if [[ "$UNINSTALL" -eq 1 ]]; then
       unlink_dir "$dst" "$src"
     else
-      [[ -f "$src/SKILL.md" ]] || { echo "Missing $src/SKILL.md" >&2; exit 1; }
       link_dir "$src" "$dst"
     fi
   done
@@ -253,6 +259,20 @@ install_rail_cli() {
     echo "[cli] 已安装全局命令: ${dst} -> ${src}"
   fi
 }
+
+# Check the whole upgrade before exposing rules that require the new entries.
+if [[ "$UNINSTALL" -eq 0 ]]; then
+  for name in "${SKILLS[@]}"; do
+    src="$REPO_DIR/skills/$name"
+    [[ -s "$src/SKILL.md" ]] || { echo "Missing $src/SKILL.md" >&2; exit 1; }
+    if [[ "$TARGET" == "claude-code" || "$TARGET" == "all" ]]; then
+      check_link "$src" "$HOME/.claude/skills/rail-$name"
+    fi
+    if [[ "$TARGET" == "codex" || "$TARGET" == "all" ]]; then
+      check_link "$src" "$HOME/.codex/skills/rail-$name"
+    fi
+  done
+fi
 
 if [[ "$TARGET" == "antigravity" || "$TARGET" == "all" ]]; then
   install_antigravity

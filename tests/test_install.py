@@ -7,7 +7,7 @@ import pytest
 from conftest import ROOT
 
 INSTALL = ROOT / "scripts/install.sh"
-SKILLS = {"rail-" + name for name in ("run", "commit", "review", "prune", "init")}
+SKILLS = {"rail-" + name for name in ("run", "commit", "review", "prune", "init", "fix-bug")}
 
 
 def install(home, *args):

@@ -168,7 +168,14 @@ def validate_plugin(plugin_dir: Path) -> list[str]:
                 if not target.exists():
                     errors.append(f"{rel}: 相对路径链接不存在 -> {match.group(1)}")
 
-        expected = {"rail-init", "rail-run", "rail-review", "rail-commit", "rail-prune"}
+        expected = {
+            "rail-init",
+            "rail-fix-bug",
+            "rail-run",
+            "rail-review",
+            "rail-commit",
+            "rail-prune",
+        }
         if seen_names != expected:
             errors.append(f"Skill mismatch: {sorted(seen_names ^ expected)}")
     packs = plugin_dir / "language-packs"

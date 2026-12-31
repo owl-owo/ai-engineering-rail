@@ -4,12 +4,12 @@
 
 # ai-engineering-rail 0.2.1 <!-- x-release-please-version -->
 
-为 Antigravity、Claude Code 与 Codex CLI 提供五个工程 Skill。按计划由主 Agent、宿主原生子 Agent 或可选的 owl-delegate 执行任务。Rail 在本地检查代码与任务边界。运行时 Python 脚本只依赖标准库，项目仍需相应的编译器、检查工具和测试框架。
+为 Antigravity、Claude Code 与 Codex CLI 提供六个工程 Skill。按计划由主 Agent、宿主原生子 Agent 或可选的 owl-delegate 执行任务。Rail 在本地检查代码与任务边界。运行时 Python 脚本只依赖标准库，项目仍需相应的编译器、检查工具和测试框架。
 
 ## 深入了解 Rail
 
 - [规则验收场景](docs/rule-scenarios.md) 用反例检查单卡交接、独立出题、六维评审、逐笔提交和规则删改。
-- [系统设计与流程图](docs/README.md) 解释五个 Skill 如何交接、宿主和脚本各自负责什么、失败时谁来决定停止。
+- [系统设计与流程图](docs/README.md) 解释六个 Skill 如何交接、宿主和脚本各自负责什么、失败时谁来决定停止。
 - [脚本手册](scripts/README.md) 按脚本名或错误信息查调用链、读写路径、退出码和测试。
 - [跟着一张卡做实验](docs/walkthrough.md) 在临时项目里复现失败、修复和评审，亲自验证工作树与暂存区的区别。
 
@@ -33,11 +33,13 @@ rail --help
 # 卸载时执行 bash scripts/install.sh --uninstall
 ```
 
-三个宿主共用 [全局工程契约](rules/AGENTS.md)。Antigravity 从启用的插件目录加载规则。Codex 通过安装器更新全局 AGENTS.md 的标记区块。Claude Code 通过 `~/.claude/rules/ai-engineering-rail.md` 软链接加载规则，同时接入五个 Skill 和 PreToolUse 钩子。
+三个宿主共用 [全局工程契约](rules/AGENTS.md)。Antigravity 从启用的插件目录加载规则。Codex 通过安装器更新全局 AGENTS.md 的标记区块。Claude Code 通过 `~/.claude/rules/ai-engineering-rail.md` 软链接加载规则，同时接入六个 Skill 和 PreToolUse 钩子。
 
 **核对 Claude Code 规则**　启动新会话，用 `/context all` 查看 Memory files。安装器保留个人 `CLAUDE.md` 和其他规则，同名文件或其他来源的链接会阻止安装。详见[安装、核验与卸载](scripts/README.md#claude-rules)。
 
 ## 使用
+
+原生 `/plan` 从用户场景出发，按需核对项目事实并澄清影响方案和验收的分歧。要实施修复，可以说「修复报表日期，只允许改报表模块」。升级时重新运行安装器并打开新会话，同步规则与 Skill。
 
 ![从计划到复盘](assets/readme/workflow-zh.svg)
 
@@ -45,6 +47,7 @@ rail --help
 | --- | --- |
 | rail-init | 在业务仓库运行 `rail init`，保留已有文件。自动识别失败时可用 `--lang cpp,py,ts` 的子集。 |
 | rail-run | 审批原生 /plan 后，从项目 PLAN.md 与 BOARD.md 读取目标、验收条件和状态，按卡工作。 |
+| [rail-fix-bug](skills/fix-bug/SKILL.md) | 核实缺陷证据，在授权内复现、修复和回归。原卡失败时沿用卡号和计数。 |
 | rail-review | `rail review` 执行本地检查，按改动生成含风险清单的评审包。宿主核对需求、差异和覆盖范围。 |
 | rail-commit | 核验实际暂存区，按授权原子提交，保留无关修改。 |
 | rail-prune | [体检与消融](skills/prune/README.md)。后续评测实施见 [M5 评测流程](docs/M5-evaluation.md)。 |

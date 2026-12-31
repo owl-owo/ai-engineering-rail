@@ -5,7 +5,7 @@ Rail 帮助人和编程助手共同回答三个问题。**这次允许改什么�
 | 你现在想知道什么 | 建议从哪里读 |
 | --- | --- |
 | 第一次安装，怎样让宿主找到插件 | [安装与卸载](../README.md#安装与卸载) · [安装器写入清单](../scripts/README.md#install) |
-| 谁调用谁，为什么要这样拆 | [总体流程](#flow) · [设计取舍](#design) · [五个 Skill 的交接](#skills) |
+| 谁调用谁，为什么要这样拆 | [总体流程](#flow) · [设计取舍](#design) · [六个 Skill 的交接](#skills) |
 | 想亲自看一次失败、修复、评审和熔断 | [跟着一张卡做实验](walkthrough.md) |
 | 有一个脚本名或一条报错，想反查上下游 | [脚本手册](../scripts/README.md) · [诊断索引](../scripts/README.md#troubleshooting) |
 | 想接入语言或调整现有检查 | [语言包执行细节](../scripts/README.md#packs) · [新包接口](../language-packs/README.md) |
@@ -20,8 +20,10 @@ Rail 帮助人和编程助手共同回答三个问题。**这次允许改什么�
 ```mermaid
 flowchart TD
     A["安装插件 · install.sh"] --> B["接入业务项目 · rail-init"]
-    B --> C["原生 /plan · 确认目标、分工、授权和验收条件"]
-    C --> D["记录 PLAN.md 和 BOARD.md"]
+    B --> C["原生 /plan · 澄清场景、确定验收标准、拆卡"]
+    V2["直接修复请求"] --> V3["rail-fix-bug · 核对范围和证据"]
+    V3 --> V5["复现、授权内修复与验证"]
+    C -->|批准后| D["记录 PLAN.md 和 BOARD.md"]
     D --> E["rail-run 选择实际批次"]
     E --> F{"route_check.py 校验通过？"}
     F -->|否| G["核对依赖、状态、范围和共享资源"]
@@ -42,14 +44,15 @@ flowchart TD
     I -->|否| K["执行项目约定的门禁"]
     J --> L{"实际检查结果"}
     K --> L
-    L -->|失败| M["只记录一次真实失败 · circuit_breaker.py"]
-    M -->|未熔断| N["定位根因，再调整实现"]
+    L -->|真实失败| M["只记录一次真实失败 · circuit_breaker.py"]
+    M -->|未熔断且缺陷在授权内| N["rail-fix-bug · 授权内修复，回原卡复验"]
+    M -->|环境或授权缺口| W
     N --> H
     M -->|已熔断| O["Blocked · 停止并交给人"]
     L -->|通过| P["对照 AC 核验结果，补齐未覆盖范围"]
     P -.->|按用户指定| Q["独立外部 Skill 提供意见"]
     Q -.-> P
-    P -->|需要修复| N
+    P -->|业务 AC 失败| M
     P -->|证据充分| R["清理该卡计数 · 按授权使用 rail-commit"]
     R --> S["更新看板、交接证据 · 人验收里程碑"]
     S -.-> T["rail-prune 复盘规则"]
@@ -84,9 +87,11 @@ flowchart TD
 
 若有人希望用 Gemini.app 做独立复核，由他明确指定相应的独立 Skill。宿主决定交给它哪些已允许共享的材料，收回意见后逐条对照源码和测试复核。核心脚本不会探测应用、自动上传差异、等待外部结果或自动切换执行器。没有安装该 Skill 的人仍可完成全部本地步骤。
 
-### 五个 Skill 为何足够
+### 六个 Skill 如何分工
 
-「初始化」「实施」「评审」「提交」「复盘」分别对应五种用户意图，完成条件不同。语言差异主要出现在工具命令和风险判断上。增加一种语言时，把检测、格式化、静态检查、测试保护写进 `runner.py`，把需要人判断的风险写进 `checklist.md`，把默认配置和 Makefile 模板放进 `resources/`。新包沿用同一条评审路径，避免维护多份选卡、失败处理和交付规则。
+初始化、实施、修复、评审、提交和复盘各有独立的完成条件。原生规划按需核对项目事实。修复时先核对用户或原卡授权及缺陷证据。只读评审到交付发现为止。
+
+语言差异主要出现在工具命令和风险判断上。增加一种语言时，把检测、格式化、静态检查、测试保护写进 `runner.py`，把需要人判断的风险写进 `checklist.md`，把默认配置和 Makefile 模板放进 `resources/`。新包沿用同一条评审路径，避免维护多份选卡、失败处理和交付规则。
 
 有一个容易忽略的成本边界。CLI 启动时会从插件目录导入所有发现的 runner 模块，随后才选出本项目需要执行的语言包。评审材料又会根据改动筛选清单。因此「按需」指执行哪些检查、给宿主看哪些文字。新增 runner 应避免在模块顶层启动工具、读业务数据或产生写入。
 
@@ -106,6 +111,7 @@ flowchart TD
 | --- | --- | --- | --- |
 | [rail-init](../skills/init/SKILL.md) | 第一次接入，先看已有构建命令、配置和 Git 状态 | [bin/rail](../bin/rail) → [rail_cli.py](../scripts/README.md#cli) → 语言包识别、模板与规则链接 → `rail check` | 生成与保留的文件、项目真正可用的验收命令、环境缺口 |
 | [rail-run](../skills/run/SKILL.md) | 计划获批，核对里程碑和目标卡 | [route_check.py](../scripts/README.md#route) → 宿主实施 → 项目门禁或评审 → [circuit_breaker.py](../scripts/README.md#breaker) | 改动范围、逐条验收结果、失败指纹或成功证据、待交接工作 |
+| [rail-fix-bug](../skills/fix-bug/SKILL.md) | 直接修复或已授权的原卡缺陷 | 核对证据 → 复现定位 → 最小修复 → 回归 | 前后验证、同源问题、原卡交接和未验项 |
 | [rail-review](../skills/review/SKILL.md) | 代码变更需要结合需求判断，先确定评审范围 | `rail review` → `cmd_check` → Git 差异和清单 → 宿主审阅 | 覆盖范围、缺口、按 P0/P1/P2 排序的可复现问题，或有证据的 PASS |
 | [rail-commit](../skills/commit/SKILL.md) | 获得提交授权，检查已有暂存内容和仓库操作状态 | 逐笔核对待提交的父版本、文件树和门禁证据，缺少匹配证据时单独验证 | 实际提交号、文件范围、逐笔验证、未提交修改。推送需要独立授权 |
 | [rail-prune](../skills/prune/SKILL.md) | 里程碑后、同类问题反复出现或模型更换时 | [prompt_audit.py 与 ablation_eval.py](../scripts/README.md#prune) → 人复核 → 项目门禁 | 哪条规则值得保留、删减或继续调查，及支持判断的逐例结果 |

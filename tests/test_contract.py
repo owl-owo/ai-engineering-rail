@@ -3,10 +3,11 @@ from scripts.validate_plugin import validate_plugin
 from conftest import ROOT
 
 
-def test_five_entrypoints_and_real_hook():
+def test_six_entrypoints_and_real_hook():
     assert validate_plugin(ROOT) == []
     assert {p.parent.name for p in (ROOT / "skills").glob("*/SKILL.md")} == {
         "init",
+        "fix-bug",
         "run",
         "review",
         "commit",

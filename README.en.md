@@ -4,7 +4,7 @@
 
 # ai-engineering-rail 0.2.1 <!-- x-release-please-version -->
 
-Five engineering skills for Antigravity, Claude Code and Codex CLI. The plan assigns work to the main agent, a native subagent or the optional owl-delegate skill. Rail checks project changes and dispatch constraints locally. Runtime scripts use the Python standard library. Projects supply their own build and test tools.
+Six engineering skills for Antigravity, Claude Code and Codex CLI. The plan assigns work to the main agent, a native subagent or the optional owl-delegate skill. Rail checks project changes and dispatch constraints locally. Runtime scripts use the Python standard library. Projects supply their own build and test tools.
 
 The [acceptance scenarios](docs/rule-scenarios.md) cover task handoffs, independent test design, review coverage, per-commit verification and changes to the rules. Other guides in Chinese cover [architecture and Skill handoffs](docs/README.md), [script behavior and troubleshooting](scripts/README.md), and [a hands-on walkthrough in a temporary project](docs/walkthrough.md).
 
@@ -28,7 +28,7 @@ rail --help
 # To uninstall, run bash scripts/install.sh --uninstall
 ```
 
-All three hosts use the [same engineering rules](rules/AGENTS.md). Antigravity reads them from the enabled plugin. The installer refreshes a managed block in Codex's global AGENTS.md. For Claude Code, it links the rules at `~/.claude/rules/ai-engineering-rail.md`, links five skills and registers a PreToolUse hook.
+All three hosts use the [same engineering rules](rules/AGENTS.md). Antigravity reads them from the enabled plugin. The installer refreshes a managed block in Codex's global AGENTS.md. For Claude Code, it links the rules at `~/.claude/rules/ai-engineering-rail.md`, links six skills and registers a PreToolUse hook.
 
 To verify Claude Code rules, start a new session and check Memory files in `/context all`. The installer preserves personal CLAUDE.md files and stops if another file or link occupies the rule path. See [installation, verification and removal](scripts/README.md#claude-rules).
 
@@ -36,11 +36,14 @@ To verify Claude Code rules, start a new session and check Memory files in `/con
 
 ## Workflow
 
+Native `/plan` starts with the user's scenario, checks project facts as needed and clarifies decisions that affect scope or acceptance. Rerun the installer and start a new session after upgrading.
+
 1. **rail-init** runs `rail init` in the project. Keep existing project files. Use `--lang cpp,py,ts` or a subset to select packs.
 2. **rail-run** works from the approved PLAN.md and BOARD.md. From the project root use `python3 "$RAIL_ROOT/scripts/route_check.py" --cards TASK-01`, with RAIL_ROOT set to the plugin checkout. Without --cards the script only checks structure. Parallel batches require 2–3 independent cards. Stop after three consecutive matching failures or eight failures overall.
-3. **rail-review** runs local checks and prepares review material for the host. Default scope includes staged and unstaged tracked changes separately. `--staged` narrows the diff while checks still run on the working tree. Untracked names, binaries and diffs over 24,000 characters require follow-up. An incomplete bundle exits 2. Tool failures also propagate. Exit 0 does not certify semantic review.
-4. **rail-commit** checks the actual index, isolates authorized changes and preserves unrelated work.
-5. **rail-prune** audits instructions and compares isolated task replays. See the [M5 evaluation plan](docs/M5-evaluation.md).
+3. [rail-fix-bug](skills/fix-bug/SKILL.md) checks defect evidence, repairs only authorized defects and verifies regressions. A failed card retains its original scope, ID and failure count.
+4. **rail-review** runs local checks and prepares review material for the host. Default scope includes staged and unstaged tracked changes separately. `--staged` narrows the diff while checks still run on the working tree. Untracked names, binaries and diffs over 24,000 characters require follow-up. An incomplete bundle exits 2. Tool failures also propagate. Exit 0 does not certify semantic review.
+5. **rail-commit** checks the actual index, isolates authorized changes and preserves unrelated work.
+6. **rail-prune** audits instructions and compares isolated task replays. See the [M5 evaluation plan](docs/M5-evaluation.md).
 
 ## Assign work
 
