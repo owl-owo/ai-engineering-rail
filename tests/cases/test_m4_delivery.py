@@ -12,7 +12,7 @@ from scripts.workflow.check_tasks import validate
 from scripts.workflow.failure_limit import DEFAULT_STATE_FILE
 from scripts.workflow.read_board import parse_board
 
-from env.helpers import ROOT, claim, example_files, move, rail, run
+from cases.env.helpers import ROOT, claim, example_files, move, rail, run
 
 STATUS = "src/start/status.ts"
 FIXED = """

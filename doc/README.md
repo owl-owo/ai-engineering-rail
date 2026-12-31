@@ -6,7 +6,7 @@
 
 普通问答和查看进度不会触发开发。用户仍可单独使用评审、修复等工具。各阶段职责和实现位置见[完整流程](workflow.md)。
 
-[Plan 阶段设计](plan.md) · [从需求到交付的完整流程](workflow.md) · [脚本目录与调用顺序](../scripts/README.md) · [验收与隔离要求](tests.md) · [M1～M4 验收场景](../tests/README.md) · [怎样验证 Skill 的价值](evaluation.md) · [Rail 发布指南](release.md)
+[Plan 阶段设计](plan.md) · [从需求到交付的完整流程](workflow.md) · [脚本目录与调用顺序](../scripts/README.md) · [验收与隔离要求](../tests/RULES.md) · [M1～M4 验收场景](../tests/README.md) · [怎样验证 Skill 的价值](evaluation.md) · [Rail 发布指南](release.md)
 
 ## 一眼看懂整个流程
 

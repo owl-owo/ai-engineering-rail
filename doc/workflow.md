@@ -223,10 +223,11 @@ owl-rail/
 ├── hooks.json             Antigravity 工具调用前的钩子配置
 ├── .claude-plugin/        Claude Code 插件清单
 ├── tests/
-│   ├── README.md          M1～M4 场景、维护用例与演练说明
-│   ├── cases/             工作流、迁移保护和发布用例，conftest.py 注册夹具
-│   └── env/               临时项目、共享操作和离线 GitHub 环境
-│       └── demo_project/  cpp、python、typescript 三个可独立演练的项目
+│   ├── README.md          用例导览
+│   ├── RULES.md           测试规范与验收命令
+│   ├── cases/             默认运行的自动化测试
+│   ├── agent/             Codex 会话、行为场景和 projects 演练项目
+│   └── ci/                本地按需运行的工作流、迁移和发布检查
 ├── .github/workflows/     持续集成和自动发布
 ├── doc/                   正式设计、测试方案与发布指南
 ├── assets/                说明文档使用的图片

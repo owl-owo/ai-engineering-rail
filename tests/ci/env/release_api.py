@@ -5,7 +5,7 @@ import os
 import subprocess
 from textwrap import dedent
 
-from env.helpers import ROOT
+from cases.env.helpers import ROOT
 
 WORKFLOW = (ROOT / ".github/workflows/release.yml").read_text()
 REPO = "example/owl-rail"

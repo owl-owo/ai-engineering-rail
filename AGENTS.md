@@ -11,10 +11,11 @@
 | `language-packs/{cpp,py,ts}/` | 独立检查脚本、风险清单、语言模板 | 不注册顶层 Skill |
 | `scripts/` | [脚本手册](scripts/README.md) · `tools/` 安装与交付 · `workflow/` 任务执行 · `checks/` 护栏与验收 | **三端通用**；仅用标准库且须过 `mypy --strict` |
 | `.github/` | [持续集成](.github/workflows/ci.yml)与[自动发布](.github/workflows/release.yml) | [发布指南](doc/release.md) |
-| `tests/` | [M1～M4 工作流场景](tests/README.md)、[自动用例](tests/cases/)和[语言示例](tests/env/demo_project/) | 严禁未授权删改既有断言 |
+| `tests/` | [测试目录](tests/README.md)和[测试规范](tests/RULES.md) | 严禁未授权删改既有断言 |
 | `kanban/BOARD.md` | 本轮分工和状态；方案见 PLAN.md，用例见 TEST.md | 动手前看当前卡片状态 |
 
-## 验收命令
-- 本轮 M1～M4 依 [测试方案](doc/tests.md) 使用 Codex 原生沙箱。自动门禁与真实会话分别记录，禁止用沙箱外的结果代替。
-- 首次运行准备：`uv sync --frozen`、`npm ci --prefix tests/env/demo_project/typescript`，并提供 C++20 编译器、CMake、CTest 与 Clang 工具。
-- 全量门禁：`bash scripts/checks/check_all.sh`
+## 测试与验收
+
+- 测试前读取 [tests/RULES.md](tests/RULES.md)，按组使用 Codex 原生沙箱。自动门禁与真实会话分别取证，禁止用沙箱外结果替代。
+- 默认 `make test` 和工作流只执行 `tests/cases/`。本地按需指定 `TEST=ci`、`TEST=agent` 或 `TEST=all`。
+- 仓库门禁运行 `bash scripts/checks/check_all.sh`。

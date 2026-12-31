@@ -23,11 +23,7 @@ import subprocess
 import sys
 from pathlib import Path
 
-PROTECTED_TESTS = (
-    "tests/cases/test_migration.py",
-    "tests/cases/test_release.py",
-    "tests/env/release_api.py",
-)
+PROTECTED_TESTS = ("tests/ci",)
 DELETED_ASSERT_RE = re.compile(r"^-\s*assert\b")
 ADDED_SKIP_RE = re.compile(
     r"^\+.*(?:pytest\s*\.\s*(?:mark\s*\.\s*)?(?:skip(?:if)?|xfail|only)\b"

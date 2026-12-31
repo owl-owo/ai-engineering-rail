@@ -8,7 +8,7 @@ import subprocess
 import pytest
 from scripts.tools import cli
 
-from env.helpers import ROOT
+from cases.env.helpers import ROOT
 
 INITIAL_TOOLS = {"init", "review", "commit", "prune"}
 TOOLS = INITIAL_TOOLS | {"fix-bug"}
@@ -196,13 +196,13 @@ def test_language_detection_without_configuration(tmp_path, filename, lang):
 
 @pytest.mark.parametrize("name", ["main.cpp", "hello.py", "task.ts"])
 def test_nested_demo_does_not_select_a_language(tmp_path, name):
-    demo = tmp_path / "tests/env/demo_project/sample"
+    demo = tmp_path / "tests/agent/projects/sample"
     demo.mkdir(parents=True)
     (demo / name).write_text("")
     packs = cli.discover_language_packs()
     assert not cli.resolve_target_packs(tmp_path, packs)
     assert cli.resolve_target_packs(demo, packs)
-    source = tmp_path / "src/demo_project"
+    source = tmp_path / "src/projects"
     source.mkdir(parents=True)
     (source / name).write_text("")
     assert cli.resolve_target_packs(tmp_path, packs)

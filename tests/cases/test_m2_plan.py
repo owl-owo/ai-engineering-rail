@@ -3,7 +3,7 @@
 import pytest
 from scripts.workflow.check_plan import check_handoff, check_project
 
-from env.helpers import example_files, move, rail
+from cases.env.helpers import example_files, move, rail
 
 PLAN, TEST, BOARD = example_files()
 

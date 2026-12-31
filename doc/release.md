@@ -36,7 +36,7 @@ Git 标签是正式版本的唯一依据。新版本说明见 [GitHub Releases](
 <a id="migration"></a>
 ## 仅在迁移旧测试时授权
 
-第五关检查整个 `tests/`，其中[迁移用例](../tests/cases/test_migration.py)、[发布用例](../tests/cases/test_release.py)和[离线发布环境](../tests/env/release_api.py)单独受保护。普通 PR 无需设置变量。若确需批量替换旧断言，维护者先逐项核对删除内容、新旧覆盖关系和[场景大纲](../tests/README.md)，同时检查工作流和保护脚本本身。不能批准新增跳过标记。
+第五关检查整个 `tests/`，其中[迁移用例](../tests/ci/test_migration.py)、[发布用例](../tests/ci/test_release.py)和[离线发布环境](../tests/ci/env/release_api.py)单独受保护。普通 PR 无需设置变量。若确需批量替换旧断言，维护者先逐项核对删除内容、新旧覆盖关系和[场景大纲](../tests/README.md)，同时检查工作流和保护脚本本身。不能批准新增跳过标记。
 
 在包含 PR 测试合并提交及完整历史的干净检出中，使用 PR 的目标分支 SHA 和 GitHub 生成的测试合并快照。以下示例将 `123` 换成开发 PR 编号。
 
@@ -51,6 +51,6 @@ tree=$(git rev-parse "$candidate:tests")
 printf '%s:%s\n' "$base" "$tree"
 ```
 
-审核通过后，将最后一行的完整值写入 [Actions 仓库变量](https://github.com/owl-owo/owl-rail/settings/variables/actions) `RAIL_TEST_MIGRATION`。重新运行开发 PR 检查，保留变量至合并后的 `Release / check` 通过，再删除。授权绑定基准提交和完整的 `tests/` 快照，包括这三个受保护文件。即使最终合并 SHA 不同，只要这两项相同就能复用。任一项变化都要重新评审。
+审核通过后，将最后一行的完整值写入 [Actions 仓库变量](https://github.com/owl-owo/owl-rail/settings/variables/actions) `RAIL_TEST_MIGRATION`。重新运行开发 PR 检查，保留变量至合并后的 `Release / check` 通过，再删除。授权绑定基准提交和完整的 `tests/` 快照，包括整个维护测试目录。即使最终合并 SHA 不同，只要这两项相同就能复用。任一项变化都要重新评审。
 
-[保护脚本](../scripts/checks/check_test_edits.py)按 `PROTECTED_TESTS` 逐个指定独立保护的文件。即使授权与快照完全匹配，CI 仍会拦截其中的断言删除。普通用例只允许经过评审的迁移。授权也不覆盖工作区或暂存区。CI 忽略本地 `.rail-unlock` 和 `ALLOW_TEST_MODIFY`。检测到新增跳过标记仍会拦截。此机制依赖对工作流和保护脚本的代码审查。
+[保护脚本](../scripts/checks/check_test_edits.py)通过 `PROTECTED_TESTS` 独立保护整个 `tests/ci/`。即使授权与快照完全匹配，CI 仍会拦截其中的断言删除。普通用例只允许经过评审的迁移。授权也不覆盖工作区或暂存区。CI 忽略本地 `.rail-unlock` 和 `ALLOW_TEST_MODIFY`。检测到新增跳过标记仍会拦截。此机制依赖对工作流和保护脚本的代码审查。

@@ -1,9 +1,8 @@
-"""按需提供临时项目、已批准的看板和离线发布环境。"""
+"""按需提供临时项目和已批准的看板。"""
 
 import pytest
 
-from env.helpers import create_kanban, create_repo
-from env.release_api import GitHub
+from cases.env.helpers import create_kanban, create_repo
 
 
 @pytest.fixture
@@ -14,8 +13,3 @@ def repo(tmp_path, monkeypatch):
 @pytest.fixture
 def approved(repo):
     return create_kanban(repo)
-
-
-@pytest.fixture
-def github(repo):
-    return GitHub(repo)

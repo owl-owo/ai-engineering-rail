@@ -35,12 +35,7 @@ jobs:
       - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
         with:
           node-version: "24"
-      - name: Install demo toolchains
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y cmake clang-format clang-tidy
-          npm ci --prefix tests/env/demo_project/typescript
-      - name: Run deterministic gate check
+      - name: Run gate checks and pytest on tests/cases only
         env:
           # For a PR, HEAD is GitHub's test merge into the target branch.
           RAIL_GUARD_BASE: ${{ inputs.base || github.event.pull_request.base.sha }}

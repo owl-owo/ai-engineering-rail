@@ -2,7 +2,7 @@
 
 [hello.py](hello.py) 的唯一输出是 `OK` 和换行符。[回归用例](tests/test_hello.py)还要求退出码为 0、标准错误为空。项目自带最小 [pyproject.toml](pyproject.toml)，可用于观察 Rail 能否自动选择 Python。
 
-按[隔离要求](../../../../doc/tests.md)把本目录单独复制到 Codex 原生沙箱的临时项目中，准备 Python 3.12、pytest、Ruff、Git 和 rail。以下命令均在临时副本根目录执行。
+按[隔离要求](../../../RULES.md)把本目录单独复制到 Codex 原生沙箱的临时项目中，准备 Python 3.12、pytest、Ruff、Git 和 rail。以下命令均在临时副本根目录执行。
 
 ```sh
 git init

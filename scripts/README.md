@@ -125,7 +125,7 @@ flowchart LR
 
 ```bash
 RAIL_ROOT="$(pwd -P)"
-PROJECT="$RAIL_ROOT/tests/env/demo_project/typescript"
+PROJECT="$RAIL_ROOT/tests/agent/projects/typescript"
 bash "$RAIL_ROOT/bin/rail" --help
 ```
 
@@ -397,7 +397,7 @@ python3 scripts/checks/check_test_edits.py
 
 第一条运行内置样本，第二条检查本仓库。发现违规或 Git 读取失败返回 1，通过返回 0。本地经人工授权后，`.rail-unlock` 或 `ALLOW_TEST_MODIFY=1` 只在第五关放行断言删除，仍检查新增跳过标记。业务项目的 `cli.guard_tests` 和工具前钩子各有独立的判断逻辑。
 
-CI 通过 `RAIL_GUARD_BASE` 指定完整基准提交，额外检查它与 `HEAD` 的差异，忽略本地解锁。开发 PR 和合并到 main 的检查可使用[经审核的测试快照](../doc/release.md#migration)。授权绑定整个 `tests/` 的指定快照。普通用例可按授权迁移。[迁移保护用例](../tests/cases/test_migration.py)、[发布用例](../tests/cases/test_release.py)和[离线发布环境](../tests/env/release_api.py)独立检查，CI 始终拦截其中的断言删除。两组都检查新增的跳过标记。文本检查不能判断替代用例是否等价，评审时仍须核对覆盖关系。
+CI 通过 `RAIL_GUARD_BASE` 指定完整基准提交，额外检查它与 `HEAD` 的差异，忽略本地解锁。开发 PR 和合并到 main 的检查可使用[经审核的测试快照](../doc/release.md#migration)。授权绑定整个 `tests/` 的指定快照。普通用例可按授权迁移。[迁移保护用例](../tests/ci/test_migration.py)、[发布用例](../tests/ci/test_release.py)和[离线发布环境](../tests/ci/env/release_api.py)独立检查，CI 始终拦截其中的断言删除。两组都检查新增的跳过标记。文本检查不能判断替代用例是否等价，评审时仍须核对覆盖关系。
 
 <a id="validator"></a>
 ## 7. check_plugin.py 具体证明了什么
@@ -421,11 +421,10 @@ CI 通过 `RAIL_GUARD_BASE` 指定完整基准提交，额外检查它与 `HEAD`
 
 [源码](checks/check_all.sh) · [CI 工作流](../.github/workflows/ci.yml) · [开发依赖和检查范围](../pyproject.toml) · [提交交接](../skills/commit/SKILL.md)
 
-在插件根目录准备 Python 3.12、uv、Node 24、npm、C++20 编译器、CMake、CTest、clang-format 和 clang-tidy。首次同步依赖后可反复执行最后一条。
+在插件根目录准备 Python 3.12、uv、Node 24 和 npm。分组选择与隔离要求见[测试规范](../tests/RULES.md)。
 
 ```bash
 uv sync --frozen
-npm ci --prefix tests/env/demo_project/typescript
 bash scripts/checks/check_all.sh
 ```
 
@@ -436,7 +435,7 @@ bash scripts/checks/check_all.sh
 | 3 | `uv run mypy` | `pyproject.toml` 中 strict 和 files 指定的 scripts、skills、language-packs |
 | 4 | `uv run python scripts/checks/check_plugin.py` | 清单、钩子命令、规则预算、入口和语言资源 |
 | 5 | `uv run python scripts/checks/check_test_edits.py` | 测试目录的变更、CI 基准、迁移授权与独立保护范围 |
-| 6 | `uv run python -m pytest tests/cases` | [工作流用例](../tests/README.md)、[迁移与发布检查](../tests/README.md#仓库维护检查)，含发布来源和提交校验 |
+| 6 | `uv run python -m pytest tests/cases` | 仅[自动化用例](../tests/cases/)。维护检查另用 `make test TEST=ci` |
 
 `run_step` 合并标准输出和错误输出，使用 `tee` 暂存该步日志，并读取 `PIPESTATUS[0]` 取得原命令状态。首个失败会结束流程，后续关卡没有执行。临时日志会被清理，需要长久保留时在外层保存完整输出和实际退出码。
 
@@ -463,7 +462,7 @@ bash scripts/checks/check_all.sh
 4. 有 CTest 配置且可调用 ctest 时运行带 `--no-tests=error` 的测试。否则寻找可执行的 `build/*_test`。没有可执行测试就失败。最后若有 `.harness/arch-check.py`，还会运行它。
 5. 测试保护关注 `tests/` 或 `test_*`、`*_test` 命名的 C/C++ 文件。识别被删的 assert、require、EXPECT_*、ASSERT_* 等模式，以及新增 DISABLED_ 或 GTEST_SKIP。具体语法以正则为准。
 
-实证入口是[有界队列示例](../tests/env/demo_project/cpp/README.md)。按示例说明先运行 `make test`，再在临时副本中改动容量边界，最后还原并重新构建。为不同快照使用独立构建目录，避免旧二进制掩盖缺陷。
+实证入口是[有界队列示例](../tests/agent/projects/cpp/README.md)。按示例说明先运行 `make test`，再在临时副本中改动容量边界，最后还原并重新构建。为不同快照使用独立构建目录，避免旧二进制掩盖缺陷。
 
 ### Python 由项目配置决定哪些步骤适用
 
@@ -472,7 +471,7 @@ bash scripts/checks/check_all.sh
 3. 有根级 `tests/` 时运行 pytest，否则报告未执行。缺少已要求的工具会失败。项目把测试放在其他目录时，应在 AC 中补充真实命令。
 4. 保护 `tests/`、`test_*.py`、`*_test.py` 中匹配的 Python 断言和 pytest 跳过标记。删除一行 assert 后改写成等价形式也可能触发，需要核对原意和授权。
 
-[Python 命令行示例](../tests/env/demo_project/python/README.md)演示自动识别、输出错误和恢复验证。
+[Python 命令行示例](../tests/agent/projects/python/README.md)演示自动识别、输出错误和恢复验证。
 
 ### TypeScript 区分类型错误和运行时行为
 
@@ -481,7 +480,7 @@ bash scripts/checks/check_all.sh
 3. 项目存在 `scripts/arch_lint.mjs` 时用 Node 执行。优先 `vitest run`，否则尝试有效的 `npm test`。没有测试入口会失败。
 4. 对匹配 `.test.*` 和 `.spec.*` 的 JS/TS 文件，按文件计算删除和新增的 `expect(` 次数，检查新增 skip、only、xit 等标记。断言数量相等不能证明强度相等。
 
-实证入口是[任务状态机示例](../tests/env/demo_project/typescript/README.md)。返回非法状态能由类型检查发现，而返回合法但错误的状态，要靠业务测试才能发现。这正是同时保留两层检查的原因。
+实证入口是[任务状态机示例](../tests/agent/projects/typescript/README.md)。返回非法状态能由类型检查发现，而返回合法但错误的状态，要靠业务测试才能发现。这正是同时保留两层检查的原因。
 
 <a id="prune"></a>
 ## 10. 顺着 rail-prune 读两个复盘脚本

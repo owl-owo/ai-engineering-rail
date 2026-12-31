@@ -45,8 +45,8 @@ def detect_source(project_dir: Path) -> bool:
     }
     for folder in ("src", "tests"):
         for directory, children, files in os.walk(project_dir / folder):
-            if Path(directory) == project_dir / "tests/env" and "demo_project" in children:
-                children.remove("demo_project")
+            if Path(directory) == project_dir / "tests/agent" and "projects" in children:
+                children.remove("projects")
             children[:] = [
                 name for name in children if name not in ignored and not name.startswith(".")
             ]

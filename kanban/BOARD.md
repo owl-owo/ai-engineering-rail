@@ -1,11 +1,11 @@
 # owl-rail 任务看板
-<!-- rail-plan: RAIL-v10 -->
+<!-- rail-plan: RAIL-v11 -->
 
-[本轮方案](PLAN.md) · [验收用例](TEST.md) · [场景原编号](../tests/README.md)。脚本重构及静态核对见 SCRIPT-01，后续三端安装和隔离演练见 SCRIPT-02。已完成卡的 scope 记录当时的改动范围。旧目录可在 `5288ef2` 中查阅。当前示例见[语言包示例](../tests/README.md#语言包示例)，发布路径见[发布指南](../doc/release.md)。
+[本轮方案](PLAN.md) · [验收用例](TEST.md) · [场景原编号](../tests/agent/scenarios.md)。脚本重构及静态核对见 SCRIPT-01，后续三端安装和隔离演练见 SCRIPT-02。已完成卡的 scope 记录当时的改动范围。旧目录可在 `5288ef2` 中查阅。当前示例见[语言包示例](../tests/README.md#语言包示例)，发布路径见[发布指南](../doc/release.md)。
 
 此前工作以 `5288ef2` 为基线，交付未提交工作树。RAIL-01 至 04 记录实现与自动验收，真实会话缺口单列 RAIL-05。未改日常安装。
 
-下方分阶段数量对应整理前的测试集。后续按用户要求仅保留 [M1～M4 的 18 个场景](../tests/README.md)。独立工具接收具体操作所需的材料，主 Agent 负责关联任务和复验。原有真实会话待验项继续保留。
+下方分阶段数量对应整理前的测试集。后续按用户要求仅保留 [M1～M4 的 18 个场景](../tests/agent/scenarios.md)。独立工具接收具体操作所需的材料，主 Agent 负责关联任务和复验。原有真实会话待验项继续保留。
 
 此前各阶段在 Codex 原生 `workspace-write` 一次性副本中跑专项和当时的全量门禁。只读演练为 `read-only`。有效批次均确认越界写入、隐藏标记读取被拒。首次隔离预检发现标记可读，已在启动会话前中止，限定读取范围后重新建组。各组独立 HOME 和 CODEX_HOME，未启用测试解锁。费用与 Token 未知。
 
@@ -143,6 +143,14 @@
 
 ## Done
 
+- **`GROUP-01` 测试分组与本地验收** `[tier: high | route: research+single | executor: main | scope: tests,Makefile,pyproject.toml,.github/workflows/ci.yml,scripts/checks,scripts/README.md,language-packs,AGENTS.md,doc,kanban | depends: none]`
+  - 验收用例: GROUP-T1,GROUP-T2,GROUP-T3,GROUP-T4,GROUP-T5
+  - RAIL-v11 主 Agent 按本次用户授权改造旧测试和入口，验收后仅交付工作树，禁止提交。
+  - 在 develop 的 eca002a 工作树完成 A25～A28。验收副本与工作树 115 个文件逐一匹配，清单见 /private/tmp/owl-group.tBxb74ZL/source-sha256.txt，验收后仅更新本卡并恢复原 VERIFY-01。未提交、推送或修改远端。
+  - GROUP-T1～T3 在独立 Codex workspace-write 副本验证。保留 55 个原 Python 测试函数及 204 条断言、18 行场景与语言示例。默认 pytest 收集与显式 cases 相同，make test 与 TEST=cases 分别 87/87，TEST=ci 48/48（原 31 项加 17 项）。非法组名非零。对获批旧测试移动在副本中设 ALLOW_TEST_MODIFY=1，六项门禁通过，跳过检查有效。见同目录 defaults.log、recheck.log、gate2.log。
+  - GROUP-T4～T5 执行 make test TEST=all 退出 0。临时启动器把两组 pytest 送入各自的禁网沙箱，原命令与用例不变。真实 Codex CLI 0.180.0 会话分别通过只读规划与授权修复，先验证隔离再运行。修复前 WAIT-c924f0f2，修复后 OK，原测试未变。见 full2.log 及其中的会话目录。缺客户端、登录、额度或证据均验证非零。未逐项重演人工对照和独立语言项目，未运行线上 CI。
+  - 首次 CLI 辅助程序读取受限（aebedb42e43e），补充必要程序权限和指定 Python。全量首跑复合命令退出码掩盖已读取的规划说明（c83759282d11），改为直接核对文件内容。两次问题均复验通过。最终两次会话按 JSONL 合计输入 101400 Token（含缓存 92025）、输出 636，整卡费用未知。Python 3.12.16、Node 26.13.1。
+
 - **`SR-01` 单次合并发布** `[tier: high | route: research+single | executor: main | scope: .github,plugin.json,.claude-plugin/plugin.json,pyproject.toml,uv.lock,README.md,README.en.md,CHANGELOG.md,AGENTS.md,doc,scripts/tools/release.py,scripts/README.md,scripts/workflow/check_plan.py,tests/cases/test_release.py,tests/env/release_api.py,tests/cases/conftest.py,tests/README.md,kanban | depends: none]`
   - 验收用例: SR-T1,SR-T2,SR-T3
   - 用户批准以标签为唯一版本来源、同步调整旧发布测试。只交付本地工作树，核对来源和门禁，模拟误发与重跑。
@@ -154,14 +162,14 @@
 - **`LAYOUT-03` 分离测试用例与环境，精简维护检查** `[tier: medium | route: single | executor: main | scope: tests,scripts,language-packs,pyproject.toml,.github,doc,AGENTS.md,README.md,README.en.md,kanban | depends: LAYOUT-02]`
   - 验收用例: CASE-T1,CASE-T2,CASE-T3
   - 主 Agent 按批准的范围串行修改。仅静态比对，不运行测试。
-  - CASE-T1～T3 已完成静态核对。[用例](../tests/cases/)与[共享环境](../tests/env/)分离，夹具只注册环境。新增 [Python 演练](../tests/env/demo_project/python/README.md)，示例与仓库用例分开收集。旧品牌安装和 Git 忽略标记不再迁移。
+  - CASE-T1～T3 已完成静态核对。[用例](../tests/cases/)与[共享环境](../tests/cases/env/)分离，夹具只注册环境。新增 [Python 演练](../tests/agent/projects/python/README.md)，示例与仓库用例分开收集。旧品牌安装和 Git 忽略标记不再迁移。
   - 逐项对照源码，M1～M4 原 156 条断言保留。原 C++、TypeScript 示例仅调整说明链接。保护脚本单列两份维护用例和离线发布环境。旧品牌专用测试按授权删除。脚本语法、文档链接与 git diff --check 已静态核对，未运行测试、安装、发布或门禁，不沿用此前通过数。
   - 文档编辑脚本从标准输入读取时编码出错一次（layout03-docs-1，971066cabd4d），改用 UTF-8 文件完成编辑，已重置。未提交，费用未知。
 
 - **`LAYOUT-02` 集中 CI 测试并保留独立保护** `[tier: medium | route: single | executor: main | scope: .github,tests/cases,tests/README.md,scripts/checks,scripts/README.md,doc,AGENTS.md,kanban | depends: LAYOUT-01]`
   - 验收用例: CI-T1,CI-T2
   - 仅静态核对迁移差异和授权边界，不执行测试。
-  - 主 Agent 已将两份测试移入当时的独立目录（现见[维护用例](../tests/README.md#仓库维护检查)）。CI 依据整个测试树核对迁移授权，单独检查受保护的子目录。测试辅助环境留在当时的根级夹具文件（现见[夹具](../tests/cases/conftest.py)与[辅助函数](../tests/env/helpers.py)）。
+  - 主 Agent 已将两份测试移入当时的独立目录（现见[维护用例](../tests/ci/)）。CI 依据整个测试树核对迁移授权，单独检查受保护的子目录。测试辅助环境留在当时的根级夹具文件（现见[夹具](../tests/cases/conftest.py)与[辅助函数](../tests/cases/env/helpers.py)）。
   - CI-T1、CI-T2 仅静态核对。发布测试内容不变，迁移测试原有部分只改两处路径，另追加一条快照匹配时仍保护 CI 断言的用例。无旧路径引用或失效的本地文件链接，`git diff --check` 退出 0。按授权未执行测试或门禁，运行效果未验。未提交，无失败记录，费用未知。
 
 - **`LAYOUT-01` 精简目录并集中发布配置** `[tier: medium | route: research+single | executor: main | scope: evals,record,examples,tests,.github,release-please-config.json,.release-please-manifest.json,scripts,skills/prune,pyproject.toml,doc,AGENTS.md,kanban | depends: none]`

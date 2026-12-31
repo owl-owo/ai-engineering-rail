@@ -31,5 +31,5 @@ files = ["scripts", "skills", "language-packs"]
 [tool.pytest.ini_options]
 testpaths = ["tests/cases"]
 pythonpath = [".", "tests"]
-norecursedirs = ["demo_project", "node_modules", "build", "dist", ".git", ".venv", "__pycache__"]
+norecursedirs = ["agent", "node_modules", "build", "dist", ".git", ".venv", "__pycache__"]
 addopts = "-v"

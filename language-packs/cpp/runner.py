@@ -58,8 +58,8 @@ def _iter_files(root: Path, exts: frozenset[str]) -> list[Path]:
     for dirpath, dirnames, filenames in os.walk(root):
         dirnames[:] = sorted(d for d in dirnames if d not in IGNORED_DIRS and not d.startswith("."))
         base = Path(dirpath)
-        if base.parts[-2:] == ("tests", "env") and "demo_project" in dirnames:
-            dirnames.remove("demo_project")
+        if base.parts[-2:] == ("tests", "agent") and "projects" in dirnames:
+            dirnames.remove("projects")
         for name in sorted(filenames):
             path = base / name
             if path.suffix.lower() in exts:

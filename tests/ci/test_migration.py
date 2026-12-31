@@ -7,9 +7,10 @@ from scripts.checks import check_test_edits
 
 # 独立列出必须保护的路径，避免生产清单遗漏时测试也跟着漏检。
 PROTECTED = (
-    "tests/cases/test_migration.py",
-    "tests/cases/test_release.py",
-    "tests/env/release_api.py",
+    "tests/ci/test_migration.py",
+    "tests/ci/test_release.py",
+    "tests/ci/env/release_api.py",
+    "tests/ci/env/future.py",
 )
 
 

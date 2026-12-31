@@ -2,7 +2,7 @@
 
 import pytest
 
-from env.release_api import REPO, WORKFLOW
+from ci.env.release_api import REPO, WORKFLOW
 
 
 def test_release_requires_the_gate_on_the_pushed_commit():
