@@ -10,7 +10,7 @@
 | `skills/*/SKILL.md` | `rail-run` 统一入口与五个独立工具 | **三端通用**；须含合法 YAML frontmatter |
 | `language-packs/{cpp,py,ts}/` | 独立检查脚本、风险清单、语言模板 | 不注册顶层 Skill |
 | `scripts/` | [脚本手册](scripts/README.md) · `tools/` 安装与交付 · `workflow/` 任务执行 · `checks/` 护栏与验收 | **三端通用**；仅用标准库且须过 `mypy --strict` |
-| `.github/` | [发布规则](.github/release-please-config.json)、[版本清单](.github/.release-please-manifest.json)与工作流 | [发布指南](doc/release.md) |
+| `.github/` | [持续集成](.github/workflows/ci.yml)与[自动发布](.github/workflows/release.yml) | [发布指南](doc/release.md) |
 | `tests/` | [M1～M4 工作流场景](tests/README.md)、[自动用例](tests/cases/)和[语言示例](tests/env/demo_project/) | 严禁未授权删改既有断言 |
 | `kanban/BOARD.md` | 本轮分工和状态；方案见 PLAN.md，用例见 TEST.md | 动手前看当前卡片状态 |
 

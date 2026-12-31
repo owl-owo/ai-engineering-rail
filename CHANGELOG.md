@@ -1,5 +1,7 @@
 # Changelog
 
+后续版本见 [GitHub Releases](https://github.com/owl-owo/owl-rail/releases)。以下保留迁移前的发布记录。
+
 ## [0.2.1](https://github.com/owl-owo/owl-rail/compare/v0.2.0...v0.2.1) (2026-12-29)
 
 

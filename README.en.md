@@ -2,7 +2,9 @@
 
 ![owl-rail: organize work from request to delivery with a plan, tests and a board](assets/readme/hero-en.svg)
 
-# owl-rail 0.2.1 <!-- x-release-please-version -->
+# owl-rail
+
+[![Latest release](https://img.shields.io/github/v/release/owl-owo/owl-rail)](https://github.com/owl-owo/owl-rail/releases/latest)
 
 An engineering workflow for Antigravity, Claude Code and Codex CLI: turn a request into a plan and acceptance cases, work through task cards, then review and deliver. The main agent can work independently or, where supported, use a native subagent or the separately installed [owl-delegate](https://github.com/owl-owo/owl-delegate).
 
@@ -21,11 +23,11 @@ export PATH="$HOME/.local/bin:$PATH"
 
 The installer sets up all three hosts by default. To select one, append `--target codex`, `--target claude-code` or `--target antigravity` to the install command. Keep the checkout: the CLI and skills link to it. After upgrading owl-rail, rerun the installer and start a new session. If you installed the plugin under its former name, uninstall it with that version first. The current installer leaves those links and rules untouched.
 
-The [latest release](https://github.com/owl-owo/owl-rail/releases/latest) may not include this branch's changes. To install the published version, clone the tag below and follow the installation instructions in that checkout. Older versions may use a different script path.
+To install the [latest release](https://github.com/owl-owo/owl-rail/releases/latest), clone its tag with the commands below. For an [older release](https://github.com/owl-owo/owl-rail/releases), set `tag` to its exact tag name. Follow the README in that checkout, as script paths can differ.
 
 ```sh
-tag=v0.2.1  # x-release-please-version
-[ "$tag" = v0.1.0 ] && tag=v0.1
+url=$(curl -fsSL -o /dev/null -w '%{url_effective}' https://github.com/owl-owo/owl-rail/releases/latest)
+tag=${url##*/}
 git clone --branch "$tag" --depth 1 https://github.com/owl-owo/owl-rail.git
 ```
 

@@ -12,7 +12,6 @@
 | --- | --- |
 | [install.sh](tools/install.sh) | 把 Rail 的 Skill、规则和命令安装到宿主，或从宿主卸载。 |
 | [cli.py](tools/cli.py) | `rail` 命令的总入口：帮项目接入 Rail、格式化、运行检查和准备评审材料。 |
-| [release.py](tools/release.py) | 核对发布提交、版本和来源，保护标签与 Release 的创建。 |
 
 ### workflow/ · 任务工作流
 
@@ -87,14 +86,14 @@ flowchart LR
     L --> V["check_plugin.py"]
     V --> T["check_test_edits.py"]
     T --> P["pytest"]
-    P -->|"main 发布工作流检查通过"| RG["release.py"]
-    RG -->|"候选模式"| C["更新发布 PR 并验证候选"]
-    RG -->|"符合正式发布条件"| PUB["核对后创建标签与 Release"]
+    P -->|"main 复验通过"| RG["核对 PR 来源和当前提交"]
+    RG --> SR["semantic-release"]
+    SR -->|"有可发布变更"| PUB["Git 标签和 GitHub Release"]
 ```
 
 [check_all.sh](#gate) 按顺序运行六项门禁：Ruff 检查、格式检查、mypy、[check_plugin.py](#validator)、[check_test_edits.py](#guard) 和 pytest。前一项失败会停止后续步骤。`check_plugin.py` 检查插件结构，也会实际调用钩子命令做自检；`check_test_edits.py` 检查 **Rail 仓库**的测试变更，业务项目的检查由 `cli.py` 中的 `guard_tests` 函数调用语言包完成。
 
-GitHub Actions 的[发布工作流](../.github/workflows/release.yml)先运行 CI；检查通过后调用 [release.py](tools/release.py)，由它核对当前提交及发布条件，再决定处理候选还是正式发布。候选发布 PR 仍需单独验证和人工合并；并非每次运行门禁都会发布，也不是每个业务项目都应执行 Rail 自身的发布脚本。Release Please 根据[发布规则](../.github/release-please-config.json)更新[版本清单](../.github/.release-please-manifest.json)，发布脚本读取同一路径。具体操作和恢复见[发布指南](../doc/release.md)。
+合并本仓库的 `develop` 到 `main` 后，[发布工作流](../.github/workflows/release.yml) 复验合并提交、检查来源并调用 semantic-release。Git 标签记录正式版本，发布说明见 GitHub Releases。操作与恢复见[发布指南](../doc/release.md)。
 
 ### 两种不同的检查
 
@@ -102,7 +101,7 @@ GitHub Actions 的[发布工作流](../.github/workflows/release.yml)先运行 C
 
 **`rail check` 检查目标项目。** 它通过 `cli.py` 找到适用的 `language-packs/`，再由语言包的 `runner.py` 运行该项目需要的工具。例如，TypeScript 语言包的执行器本身是 Python 脚本，但它负责调用 TypeScript 项目的检查工具；这不意味着目标项目变成了 Python 项目。`check_all.sh` 中对这些 Python 脚本的代码检查，与 `rail check` 使用它们检查目标项目，是两件事。
 
-这里收录 scripts/ 的 11 个脚本，以及调用链上的 CLI 启动器、3 个语言 runner 和 2 个复盘脚本。语言识别优先收集所有配置命中项，没有配置命中时才按源码识别。每一节都可以从脚本名追到触发它的 Skill、输入、写入位置、停止条件和适用的[工作流场景](../tests/README.md)。想先看设计背景，请读[工作流设计](../doc/workflow.md)。
+这里收录 scripts/ 的 10 个脚本，以及调用链上的 CLI 启动器、3 个语言 runner 和 2 个复盘脚本。语言识别优先收集所有配置命中项，没有配置命中时才按源码识别。每一节都可以从脚本名追到触发它的 Skill、输入、写入位置、停止条件和适用的[工作流场景](../tests/README.md)。想先看设计背景，请读[工作流设计](../doc/workflow.md)。
 
 ## 按问题定位入口
 
@@ -437,7 +436,7 @@ bash scripts/checks/check_all.sh
 | 3 | `uv run mypy` | `pyproject.toml` 中 strict 和 files 指定的 scripts、skills、language-packs |
 | 4 | `uv run python scripts/checks/check_plugin.py` | 清单、钩子命令、规则预算、入口和语言资源 |
 | 5 | `uv run python scripts/checks/check_test_edits.py` | 测试目录的变更、CI 基准、迁移授权与独立保护范围 |
-| 6 | `uv run python -m pytest tests/cases` | [工作流用例](../tests/README.md)、[迁移与发布检查](../tests/README.md#仓库维护检查)，含当前检出的八份版本文件 |
+| 6 | `uv run python -m pytest tests/cases` | [工作流用例](../tests/README.md)、[迁移与发布检查](../tests/README.md#仓库维护检查)，含发布来源和提交校验 |
 
 `run_step` 合并标准输出和错误输出，使用 `tee` 暂存该步日志，并读取 `PIPESTATUS[0]` 取得原命令状态。首个失败会结束流程，后续关卡没有执行。临时日志会被清理，需要长久保留时在外层保存完整输出和实际退出码。
 

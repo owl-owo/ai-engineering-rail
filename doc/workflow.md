@@ -215,7 +215,7 @@ owl-rail/
 │   └── prune/             规则复盘说明、检查脚本和对照任务样例
 ├── bin/                   rail 终端命令入口
 ├── scripts/               脚本手册与实现
-│   ├── tools/             安装、命令行入口与发布
+│   ├── tools/             安装与命令行入口
 │   ├── workflow/          方案检查、看板解析、任务检查与失败熔断
 │   └── checks/            工具调用前检查与插件验收
 ├── language-packs/        C++、Python、TypeScript 各自的检查脚本、风险清单和模板
@@ -227,16 +227,13 @@ owl-rail/
 │   ├── cases/             工作流、迁移保护和发布用例，conftest.py 注册夹具
 │   └── env/               临时项目、共享操作和离线 GitHub 环境
 │       └── demo_project/  cpp、python、typescript 三个可独立演练的项目
-├── .github/
-│   ├── workflows/         持续集成和发布流程
-│   ├── release-please-config.json      发布规则
-│   └── .release-please-manifest.json   根包版本
+├── .github/workflows/     持续集成和自动发布
 ├── doc/                   正式设计、测试方案与发布指南
 ├── assets/                说明文档使用的图片
 └── kanban/                开发 Rail 自身的计划与看板
 ```
 
-Rail 自身合并至 `main` 后由 GitHub Actions 维护发布候选。发布 PR 合并后还要复验合并提交。操作步骤见[发布指南](release.md)。
+将本仓库的 `develop` 合并至 `main` 后，GitHub Actions 复验合并提交和 PR 来源，再由 semantic-release 根据提交历史决定是否发布。操作步骤见[发布指南](release.md)。
 
 例如，主 Agent 按 `rail-review` 做代码评审时，调用终端命令 `rail review`。[bin/rail](../bin/rail) 把参数交给 [scripts/tools/cli.py](../scripts/tools/cli.py)，其中的 `cmd_review` 先通过 `cmd_check` 调用[语言包](../language-packs/README.md)中的 `runner.py`。检查通过后，主 Agent 结合差异和风险清单判断行为是否符合预期。
 
@@ -254,7 +251,6 @@ Rail 自身合并至 `main` 后由 GitHub Actions 维护发布候选。发布 PR
 | --- | --- |
 | [install.sh](../scripts/tools/install.sh) | 在 Antigravity、Claude Code 和 Codex 中安装、升级或卸载 Skill、规则与命令。 |
 | [cli.py](../scripts/tools/cli.py) | 实现 `rail init`、`format`、`check` 和 `review`，按项目语言调用相应的语言包。 |
-| [release.py](../scripts/tools/release.py) | 在发布流程中核对目标提交、版本和发布来源，并保护标签与 Release 的创建。 |
 
 #### workflow/ · 任务工作流
 

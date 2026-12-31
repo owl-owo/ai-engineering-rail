@@ -5,7 +5,7 @@ on:
   workflow_call:
     inputs:
       ref:
-        description: Commit or candidate branch to check
+        description: Commit SHA to check
         required: true
         type: string
       base:

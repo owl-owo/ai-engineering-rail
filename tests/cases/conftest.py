@@ -17,5 +17,5 @@ def approved(repo):
 
 
 @pytest.fixture
-def github(monkeypatch, tmp_path):
-    return GitHub(monkeypatch, tmp_path)
+def github(repo):
+    return GitHub(repo)

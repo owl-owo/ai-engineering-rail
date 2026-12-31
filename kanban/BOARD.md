@@ -1,5 +1,5 @@
 # owl-rail 任务看板
-<!-- rail-plan: RAIL-v9 -->
+<!-- rail-plan: RAIL-v10 -->
 
 [本轮方案](PLAN.md) · [验收用例](TEST.md) · [场景原编号](../tests/README.md)。脚本重构及静态核对见 SCRIPT-01，后续三端安装和隔离演练见 SCRIPT-02。已完成卡的 scope 记录当时的改动范围。旧目录可在 `5288ef2` 中查阅。当前示例见[语言包示例](../tests/README.md#语言包示例)，发布路径见[发布指南](../doc/release.md)。
 
@@ -142,6 +142,14 @@
   - M3-02　委派结果不明且有部分改动（paused），仅将原卡移入 Blocked，保留文件，未重派。再次继续、其他中断分支、M3-03 接手和 M3-06 回执复验仍待验。M4-01～03 完整换会话、执行者对照与证据范围仍待验。日志名与括号中的组名一致。
 
 ## Done
+
+- **`SR-01` 单次合并发布** `[tier: high | route: research+single | executor: main | scope: .github,plugin.json,.claude-plugin/plugin.json,pyproject.toml,uv.lock,README.md,README.en.md,CHANGELOG.md,AGENTS.md,doc,scripts/tools/release.py,scripts/README.md,scripts/workflow/check_plan.py,tests/cases/test_release.py,tests/env/release_api.py,tests/cases/conftest.py,tests/README.md,kanban | depends: none]`
+  - 验收用例: SR-T1,SR-T2,SR-T3
+  - 用户批准以标签为唯一版本来源、同步调整旧发布测试。只交付本地工作树，核对来源和门禁，模拟误发与重跑。
+  - A22～A24 在 develop 的 20b933d 工作树上完成。删除发布脚本与候选流程，正式版本按 Git 标签计算，CI 复核同仓 develop 合并及 main 最新 SHA。仅本地交付，未提交、推送、修改线上配置或正式发布。
+  - Codex 原生 workspace-write 独立副本，隐藏标记与原仓库读取、越界写入探针均拒绝。uv 锁检查、冻结同步、示例 npm ci 成功。按授权仅对本轮工作区发布测试调整启用 ALLOW_TEST_MODIFY=1，bash scripts/checks/check_all.sh 退出 0，118 项通过，含发布 14 项和迁移 17 项。未跑真实宿主会话与独立 C++ 示例。
+  - 模拟合并 5d968f0，Git 仅访问本地裸库，GitHub 接口用本地服务模拟。真实 npx semantic-release@26.0.3 从 v0.2.1 推导 v0.3.0，标签与合并 SHA 一致，连续执行两次仅一次创建 Release 请求。未使用 GitHub 线上令牌。真实首次合并需要审核历史测试迁移，远端 main e24a8ed 到本次测试树 b9dd74892b5b14552377202c7c756c98ec6ad695 的 200 条旧路径断言删除在无授权时如期阻断，模拟精确授权时通过。请在实际 PR 重新核对。
+  - 临时证据位于 `/private/tmp/owl-sr.fUs6t6qR/work/`，见 gate.log、github-local.log、migration-*.log。演练参数错误 sr-sim-01（d0721692d2f4）已去除，npx 离线缓存已补齐。sr-gate-01（068c8b1784bb）为原 check_plan.py 帮助文本换行，按 Ruff 格式修正，复验后计数重置。费用及 Token 未知。
 
 - **`LAYOUT-03` 分离测试用例与环境，精简维护检查** `[tier: medium | route: single | executor: main | scope: tests,scripts,language-packs,pyproject.toml,.github,doc,AGENTS.md,README.md,README.en.md,kanban | depends: LAYOUT-02]`
   - 验收用例: CASE-T1,CASE-T2,CASE-T3

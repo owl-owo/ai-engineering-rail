@@ -114,8 +114,7 @@ def check_project(root: Path) -> str:
 def main() -> int:
     parser = argparse.ArgumentParser(
         description=(
-            "Read-only checks for a single approved planning revision. "
-            "Never grants permission."
+            "Read-only checks for a single approved planning revision. Never grants permission."
         ),
     )
     parser.add_argument("--project-dir", type=Path, default=Path.cwd())

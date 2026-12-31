@@ -32,7 +32,7 @@
 | --- | --- | --- |
 | `repo` | 临时 Git 仓库、独立的 HOME 和 CODEX_HOME | [helpers.py](env/helpers.py) |
 | `approved` | 从[设计文档](../doc/plan.md)提取的 PLAN、TEST、BOARD 三份示例，写入临时仓库的 kanban 目录 | [helpers.py](env/helpers.py) |
-| `github` | 模拟指定提交和 GitHub 请求，远端写操作只记在内存中 | [release_api.py](env/release_api.py) |
+| `github` | 在临时仓库执行发布步骤，用本地函数模拟 gh 和 npx | [release_api.py](env/release_api.py) |
 
 在隔离副本根目录准备 Python 3.12、uv、Node 24 和 npm。M4 的页面场景使用临时项目和 Node 自带的测试运行器。只看某一项时可按编号筛选，例如 M3-04 用 `uv run pytest -q tests/cases -k m3_04`。运行下列命令前先核对[环境与授权](../doc/tests.md)。
 
@@ -51,7 +51,7 @@ bash scripts/checks/check_all.sh
 ### 仓库维护检查
 
 - [test_migration.py](cases/test_migration.py) 在临时 Git 仓库核对[迁移授权](../doc/release.md#migration)。即使基准和整个测试树都匹配，授权也不能放行两个维护用例文件及离线发布环境中的断言删除。
-- [test_release.py](cases/test_release.py) 核对发布来源、版本一致性、冲突、重复发布和中断恢复，不访问真实远端。
+- [test_release.py](cases/test_release.py) 用 Bash、Git 和 jq 核对发布来源、门禁依赖、检出提交、过期重跑与接口失败，不访问真实远端。
 
 ### 语言包示例
 

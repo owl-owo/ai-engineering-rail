@@ -2,7 +2,9 @@
 
 ![owl-rail：从需求到交付，用计划、用例和看板组织工作](assets/readme/hero-zh.svg)
 
-# owl-rail 0.2.1 <!-- x-release-please-version -->
+# owl-rail
+
+[![最新发布](https://img.shields.io/github/v/release/owl-owo/owl-rail)](https://github.com/owl-owo/owl-rail/releases/latest)
 
 为 Antigravity、Claude Code 和 Codex CLI 提供一套工程工作流：从需求出发制定计划和验收用例，按任务卡执行，再评审和交付。主 Agent 可以独立完成工作，也可以在宿主支持时使用原生子 Agent 或另行安装的 [owl-delegate](https://github.com/owl-owo/owl-delegate)。
 
@@ -21,11 +23,11 @@ export PATH="$HOME/.local/bin:$PATH"
 
 安装器默认接入三个宿主；只安装一个时，可在安装命令后加 `--target codex`、`--target claude-code` 或 `--target antigravity`。请保留源码目录，命令与 Skill 通过软链接访问它。同品牌升级后重新运行安装器，并开启新会话。仍有旧品牌安装时，请先用对应版本卸载。当前安装器不会清理旧品牌的链接和规则。
 
-[最新发布](https://github.com/owl-owo/owl-rail/releases/latest)可能不含本分支改动。安装已发布版本时，可使用以下克隆命令，再按该版本 README 中的安装路径执行。旧版本的脚本目录可能不同。
+安装[最新正式版](https://github.com/owl-owo/owl-rail/releases/latest)时，使用下面的命令克隆发布标签。要安装[历史版本](https://github.com/owl-owo/owl-rail/releases)，把 `tag` 设为对应的完整标签名。请按该版本的 README 安装，旧版本的脚本路径可能不同。
 
 ```sh
-tag=v0.2.1  # x-release-please-version
-[ "$tag" = v0.1.0 ] && tag=v0.1
+url=$(curl -fsSL -o /dev/null -w '%{url_effective}' https://github.com/owl-owo/owl-rail/releases/latest)
+tag=${url##*/}
 git clone --branch "$tag" --depth 1 https://github.com/owl-owo/owl-rail.git
 ```
 

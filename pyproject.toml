@@ -1,6 +1,6 @@
 [project]
 name = "owl-rail"
-version = "0.2.1"
+version = "0.0.0.dev0"
 description = "Six engineering skills with host-selected models, deterministic checks and independent language packs"
 readme = "README.md"
 requires-python = ">=3.12"
