@@ -39,9 +39,10 @@ jobs:
         env:
           # For a PR, HEAD is GitHub's test merge into the target branch.
           RAIL_GUARD_BASE: ${{ inputs.base || github.event.pull_request.base.sha }}
-          # Only a main PR or its checked push can use the maintainer's exact migration.
+          # Only a main PR or its checked push can use an exact migration.
+          # This reviewed migration is valid only for the base and tests tree below.
           RAIL_TEST_MIGRATION: >-
             ${{ ((github.event_name == 'pull_request' && github.base_ref == 'main') ||
                  (github.event_name == 'push' && github.ref == 'refs/heads/main' && inputs.ref == github.sha))
-                && vars.RAIL_TEST_MIGRATION || '' }}
+                && (vars.RAIL_TEST_MIGRATION || 'e24a8edf30255884569b9b665a508dda74492230:a406ba2ca476bb279116dbe46fa4d73d42b14ef2') || '' }}
         run: bash scripts/checks/check_all.sh

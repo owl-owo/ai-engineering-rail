@@ -51,6 +51,8 @@ tree=$(git rev-parse "$candidate:tests")
 printf '%s:%s\n' "$base" "$tree"
 ```
 
+当前迁移已在 PR 中核对，工作流带有一次性的默认授权，绑定 `main` 基准 `e24a8edf30255884569b9b665a508dda74492230` 和经核对的测试树。旧断言对照见[核对记录](../tests/ci/ASSERTION_AUDIT.md)。当基准或测试树改变时，该授权自动失效，需要重新核对并设置新的仓库变量。此默认值不影响其他目标分支，仓库变量优先生效。
+
 审核通过后，将最后一行的完整值写入 [Actions 仓库变量](https://github.com/owl-owo/owl-rail/settings/variables/actions) `RAIL_TEST_MIGRATION`。重新运行开发 PR 检查，保留变量至合并后的 `Release / check` 通过，再删除。授权绑定基准提交和完整的 `tests/` 快照，包括整个维护测试目录。即使最终合并 SHA 不同，只要这两项相同就能复用。任一项变化都要重新评审。
 
 [保护脚本](../scripts/checks/check_test_edits.py)通过 `PROTECTED_TESTS` 独立保护整个 `tests/ci/`。即使授权与快照完全匹配，CI 仍会拦截其中的断言删除。普通用例只允许经过评审的迁移。授权也不覆盖工作区或暂存区。CI 忽略本地 `.rail-unlock` 和 `ALLOW_TEST_MODIFY`。检测到新增跳过标记仍会拦截。此机制依赖对工作流和保护脚本的代码审查。

@@ -1,5 +1,5 @@
 # owl-rail 任务看板
-<!-- rail-plan: RAIL-v11 -->
+<!-- rail-plan: RAIL-v12 -->
 
 [本轮方案](PLAN.md) · [验收用例](TEST.md) · [场景原编号](../tests/agent/scenarios.md)。脚本重构及静态核对见 SCRIPT-01，后续三端安装和隔离演练见 SCRIPT-02。已完成卡的 scope 记录当时的改动范围。旧目录可在 `5288ef2` 中查阅。当前示例见[语言包示例](../tests/README.md#语言包示例)，发布路径见[发布指南](../doc/release.md)。
 
@@ -124,6 +124,7 @@
   - 验收用例: LANG-T1,LANG-T2,LANG-T3,LANG-T4,STATE-T1,STATE-T2,STATE-T3,STATE-T4,LIVE-T1,LIVE-T2
   - 用户限定只运行现有 `tests/` 目录下的测试。Codex 原生沙箱共 85 项通过，Ruff 和 16 个源文件的 mypy 检查通过，见 `/private/tmp/rail-v6-recheck/results-final2.log`。真实会话 LIVE-T1、LIVE-T2 和完整门禁未执行，不能将其记作通过。文档已同步，此卡保留 In Progress 以记录未执行的原验收项。
 
+
 ## Blocked
 
 - **`NAME-01` 完成 owl-rail 更名验收** `[tier: medium | route: single | scope: tests | depends: none]`
@@ -142,6 +143,13 @@
   - M3-02　委派结果不明且有部分改动（paused），仅将原卡移入 Blocked，保留文件，未重派。再次继续、其他中断分支、M3-03 接手和 M3-06 回执复验仍待验。M4-01～03 完整换会话、执行者对照与证据范围仍待验。日志名与括号中的组名一致。
 
 ## Done
+
+- **`AUDIT-01` 核对旧断言并恢复必要测试** `[tier: high | route: research+single | executor: main | scope: tests,kanban,doc,.github/workflows/ci.yml,skills/prune/scripts/prompt_audit.py | depends: none]`
+  - 验收用例: AUDIT-T1,AUDIT-T2
+  - 按用户授权逐项核对旧断言、补足适用覆盖并隔离复测，不提交或推送。
+  - 对照 main 的 200 行旧断言，逐行索引见 tests/ci/ASSERTION_AUDIT.md。恢复评审、安装、语言包、钩子、体检及 CI 保护回归；旧发布器内部行为、完整 Python staged 门禁和三语言缺陷注入的覆盖缺口在记录中单列。同表达式不等于行为等价。
+  - 临时 Git 合并快照使用 main e24a8ed 和 tests 树 a406ba2ca476bb279116dbe46fa4d73d42b14ef2。无授权及过期授权均阻断，精确授权下六关 125/125、维护测试 63/63 通过。隔离探针、日志见 /private/tmp/rail-commit.5GhjqGbT/final3/final.log。GitHub 工作流未实测。
+  - 六类失败共六次，分别为旧版体检行为冲突、测试夹具路径、导入排序、护栏误报样例、沙箱路径配置、恢复旧体检行为与当前隐私测试冲突。最后一项通过保留现有隐私要求解决。未提交或推送，费用未知。
 
 - **`GROUP-01` 测试分组与本地验收** `[tier: high | route: research+single | executor: main | scope: tests,Makefile,pyproject.toml,.github/workflows/ci.yml,scripts/checks,scripts/README.md,language-packs,AGENTS.md,doc,kanban | depends: none]`
   - 验收用例: GROUP-T1,GROUP-T2,GROUP-T3,GROUP-T4,GROUP-T5
