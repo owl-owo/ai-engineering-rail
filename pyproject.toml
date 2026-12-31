@@ -16,7 +16,7 @@ dev = [
 [tool.ruff]
 target-version = "py39"
 line-length = 100
-src = ["scripts", "skills", "language-packs", "tests"]
+src = ["scripts", "skills", "language-packs", "evals", "tests"]
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "B", "UP"]
@@ -26,7 +26,7 @@ python_version = "3.10"
 strict = true
 explicit_package_bases = true
 mypy_path = "language-packs"
-files = ["scripts", "skills", "language-packs"]
+files = ["scripts", "skills", "language-packs", "evals"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
