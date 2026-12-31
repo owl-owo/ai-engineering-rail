@@ -10,7 +10,7 @@ python3 skills/prune/scripts/ablation_eval.py --repo "$PROJECT" --tasks "$TASKS"
 
 RUNNER 为用户指定的本地命令模板，可引用 `{prompt}`、`{task_id}` 和 `{workdir}`。每次运行使用独立 worktree。先运行任务，再从 done_commit 取回指定测试，最后执行 verify_cmd。
 
-逐例通过变失败时保留规则。数据不完整、执行器异常、测试恢复失败、基线零通过或候选仍有未解决失败时调查。不得消融安全锁。未来扩展见 [M5](../../docs/M5-evaluation.md)。
+逐例通过变失败时保留规则。数据不完整、执行器异常、测试恢复失败、基线零通过或候选仍有未解决失败时调查。不得消融安全锁。未来扩展见 [M5](../../bak_docs/M5-evaluation.md)。
 
 先按[行为等价性核对表](./references/equivalence.md)确定需要比较的行为和证据。上面的命令只移除一处精确匹配的文字，无法直接评估任意改写、跨文件迁移或宿主是否读取新入口。出现 CUT 也要核实这些条件，证据不全时保留原规则。通过全部核对后提交变更建议，经人确认再删除。
 

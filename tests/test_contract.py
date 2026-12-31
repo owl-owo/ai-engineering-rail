@@ -21,10 +21,12 @@ def test_m5_handoff_is_navigable():
     import json
     import re
 
-    path = ROOT / "docs/M5-evaluation.md"
+    path = ROOT / "bak_docs/M5-evaluation.md"
     doc = path.read_text()
-    for entry in ("README.md", "skills/prune/SKILL.md"):
+    for entry in ("README.md", "README.en.md", "skills/prune/SKILL.md"):
         assert "docs/M5-evaluation.md" in (ROOT / entry).read_text()
+        links = re.findall(r"\]\(([^)]+M5-evaluation\.md)\)", (ROOT / entry).read_text())
+        assert path in [((ROOT / entry).parent / link).resolve() for link in links]
     tasks, observation = map(json.loads, re.findall(r"```json\n(.*?)\n```", doc, re.S))
     assert tasks[0]["id"] == observation["task_id"]
     assert all((ROOT / file).exists() for file in tasks[0]["test_files"])

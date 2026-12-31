@@ -6,11 +6,13 @@
 
 Six engineering skills for Antigravity, Claude Code and Codex CLI. The plan assigns work to the main agent, a native subagent or the optional owl-delegate skill. Rail checks project changes and dispatch constraints locally. Runtime scripts use the Python standard library. Projects supply their own build and test tools.
 
-The [acceptance scenarios](docs/rule-scenarios.md) cover task handoffs, independent test design, review coverage, per-commit verification and changes to the rules. Other guides in Chinese cover [architecture and Skill handoffs](docs/README.md), [script behavior and troubleshooting](scripts/README.md), and [a hands-on walkthrough in a temporary project](docs/walkthrough.md).
+The [acceptance scenarios](bak_docs/rule-scenarios.md) cover task handoffs, independent test design, review coverage, per-commit verification and changes to the rules. Other guides in Chinese cover [architecture and Skill handoffs](bak_docs/README.md), [script behavior and troubleshooting](scripts/README.md), and [a hands-on walkthrough in a temporary project](bak_docs/walkthrough.md).
+
+The [proposed design](doc/README.md) covers the full workflow, planning and Skill evaluation.
 
 ## Install and uninstall
 
-[Latest release](https://github.com/owl-owo/ai-engineering-rail/releases/latest) · [First release notes](docs/releases/v0.1.md) · [Release guide for maintainers](docs/release.md) (Chinese)
+[Latest release](https://github.com/owl-owo/ai-engineering-rail/releases/latest) · [First release notes](bak_docs/releases/v0.1.md) · [Release guide for maintainers](bak_docs/release.md) (Chinese)
 
 The installer sets up all three hosts by default. Append `--target antigravity`, `--target claude-code` or `--target codex` to install for a single host. Keep the checkout in place because the CLI and skills link to it.
 
@@ -43,7 +45,7 @@ Native `/plan` starts with the user's scenario, checks project facts as needed a
 3. [rail-fix-bug](skills/fix-bug/SKILL.md) checks defect evidence, repairs only authorized defects and verifies regressions. A failed card retains its original scope, ID and failure count.
 4. **rail-review** runs local checks and prepares review material for the host. Default scope includes staged and unstaged tracked changes separately. `--staged` narrows the diff while checks still run on the working tree. Untracked names, binaries and diffs over 24,000 characters require follow-up. An incomplete bundle exits 2. Tool failures also propagate. Exit 0 does not certify semantic review.
 5. **rail-commit** checks the actual index, isolates authorized changes and preserves unrelated work.
-6. **rail-prune** audits instructions and compares isolated task replays. See the [M5 evaluation plan](docs/M5-evaluation.md).
+6. **rail-prune** audits instructions and compares isolated task replays. See the [M5 evaluation plan](bak_docs/M5-evaluation.md).
 
 ## Assign work
 
@@ -57,7 +59,7 @@ Break down the work first, then choose among the capabilities in the current ses
 
 Omit `executor` for the main agent (`main`). Use `native` for a host subagent. Only the third card calls the separately installed [owl-delegate](https://github.com/owl-owo/owl-delegate) skill. Without it, native subagents remain available where supported. Without either option, the main agent can work sequentially.
 
-Approve assignments, recipients, files and read/write permissions once per plan. Ask again only for changes outside that scope. If ordinary delegated work could not start and nothing was written, the main agent takes over and records why. On execution errors, timeouts or partial writes, pause and notify the user. The main agent verifies the result before marking the card Done. See [handoff rules](skills/run/SKILL.md) and [CSV scenarios](docs/rule-scenarios.md).
+Approve assignments, recipients, files and read/write permissions once per plan. Ask again only for changes outside that scope. If ordinary delegated work could not start and nothing was written, the main agent takes over and records why. On execution errors, timeouts or partial writes, pause and notify the user. The main agent verifies the result before marking the card Done. See [handoff rules](skills/run/SKILL.md) and [CSV scenarios](bak_docs/rule-scenarios.md).
 
 ## Verify
 

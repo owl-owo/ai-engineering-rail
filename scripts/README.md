@@ -21,7 +21,7 @@
 
 **`rail check` 检查目标项目。** 它通过 `rail_cli.py` 找到适用的 `language-packs/`，再由语言包的 `runner.py` 运行该项目需要的工具。例如，TypeScript 语言包的执行器本身是 Python 脚本，但它负责调用 TypeScript 项目的检查工具；这不意味着目标项目变成了 Python 项目。`gate_check.sh` 中对这些 Python 脚本的代码检查，与 `rail check` 使用它们检查目标项目，是两件事。
 
-这里收录 8 个公共脚本，以及调用链上的 CLI 启动器、3 个语言 runner 和 2 个复盘脚本。每一节都可以从脚本名追到触发它的 Skill、输入、写入位置、停止条件和相关测试。想先看设计背景，请读[系统设计](../docs/README.md)。想动手操作，请读[隔离实验](../docs/walkthrough.md)。
+这里收录 8 个公共脚本，以及调用链上的 CLI 启动器、3 个语言 runner 和 2 个复盘脚本。每一节都可以从脚本名追到触发它的 Skill、输入、写入位置、停止条件和相关测试。想先看设计背景，请读[系统设计](../bak_docs/README.md)。想动手操作，请读[隔离实验](../bak_docs/walkthrough.md)。
 
 ## 按问题定位入口
 
@@ -168,7 +168,7 @@ bash "$RAIL_ROOT/bin/rail" --cwd "$PROJECT" review --staged
 | 仅有未跟踪的 `new.ts` | 只列名称，标记不完整。它的名字不会参与已跟踪差异的清单选择 | 范围内无改动 |
 | 暂存了一份无法归类的共享配置 | 选中项目的两份清单都出现 | 同样出现两份清单 |
 
-所有行的检查仍在当前工作树执行。`--staged` 不会让工具检出暂存区，未暂存的问题仍可能阻止评审包产生。反过来，未暂存的修复也可能让包含缺陷的暂存版本看起来通过。见[可复现实验](../docs/walkthrough.md#snapshot)。
+所有行的检查仍在当前工作树执行。`--staged` 不会让工具检出暂存区，未暂存的问题仍可能阻止评审包产生。反过来，未暂存的修复也可能让包含缺陷的暂存版本看起来通过。见[可复现实验](../bak_docs/walkthrough.md#snapshot)。
 
 `collect_changes` 用 Git 文件名列表确定范围，分开保存 `staged` 和 `unstaged` 差异。`relevant_packs` 按文件名或扩展名筛选清单，任何无法归类的已跟踪文件都会扩大到全部已选择包。`build_review_bundle` 输出范围、文件名、通用要求、适用清单和差异正文。检查日志在前面输出，卡片 AC 和结论仍需宿主核对和补充。
 
@@ -227,7 +227,7 @@ python3 "$RAIL_ROOT/scripts/route_check.py" --project-dir "$PROJECT" --cards WEB
 <a id="breaker"></a>
 ## 4. circuit_breaker.py 如何把失败变成停止信号
 
-[源码](circuit_breaker.py) · [rail-run 第 5、6 步](../skills/run/SKILL.md) · [熔断及护栏测试](../tests/test_guardrails.py) · [隔离演练](../docs/walkthrough.md#breaker-lab)
+[源码](circuit_breaker.py) · [rail-run 第 5、6 步](../skills/run/SKILL.md) · [熔断及护栏测试](../tests/test_guardrails.py) · [隔离演练](../bak_docs/walkthrough.md#breaker-lab)
 
 最重要的约束是**同一卡的一次真实失败只由一个执行者记录一次**。普通 `rail check` 和 `rail review` 不会自动记账。项目门禁如果已调用 `record`，主执行者只核对结果。不要把同一次失败的编译器输出、测试摘要和宿主总结分别记成三次。
 
@@ -417,7 +417,7 @@ python3 "$RAIL_ROOT/skills/prune/scripts/prompt_audit.py" "$PROJECT" --json
 4. `decide_verdict` 按任务 ID 和轮次配对。先排除结果缺失、执行器或测试恢复异常。有效配对中只要出现通过变失败就 KEEP。基线零通过、候选仍有未解决失败时 INVESTIGATE。无回退、基线有通过且候选全部通过才给 CUT。
 5. 正常完成时读取报告中的 `verdict`，退出 0 不代表建议删除。CUT 仍是待人复核的建议，脚本不会改主工作树里的规则。候选若在保护区，应在启动任何回放前排除，因为实现先跑基线组。
 
-逐个回放已有任务与验证 Skill 在自然语言下是否正确触发是不同的问题。后者见 [M5 评测实施流程](../docs/M5-evaluation.md)，不属于当前两个脚本的输出。
+逐个回放已有任务与验证 Skill 在自然语言下是否正确触发是不同的问题。后者见 [M5 评测实施流程](../bak_docs/M5-evaluation.md)，不属于当前两个脚本的输出。
 
 <a id="troubleshooting"></a>
 ## 11. 从现象反查调用链

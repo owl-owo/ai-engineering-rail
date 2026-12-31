@@ -1,4 +1,4 @@
-"""Static checks for the planning contract. Host scenarios live in docs/walkthrough.md."""
+"""Static checks for the planning contract. Host scenarios live in bak_docs/walkthrough.md."""
 
 import os
 import subprocess

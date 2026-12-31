@@ -8,14 +8,15 @@
 
 ## 深入了解 Rail
 
-- [规则验收场景](docs/rule-scenarios.md) 用反例检查单卡交接、独立出题、六维评审、逐笔提交和规则删改。
-- [系统设计与流程图](docs/README.md) 解释六个 Skill 如何交接、宿主和脚本各自负责什么、失败时谁来决定停止。
+- [新版设计总览](doc/README.md) 介绍目标工作流、Plan 阶段和 Skill 评测方法。
+- [规则验收场景](bak_docs/rule-scenarios.md) 用反例检查单卡交接、独立出题、六维评审、逐笔提交和规则删改。
+- [系统设计与流程图](bak_docs/README.md) 解释六个 Skill 如何交接、宿主和脚本各自负责什么、失败时谁来决定停止。
 - [脚本手册](scripts/README.md) 按脚本名或错误信息查调用链、读写路径、退出码和测试。
-- [跟着一张卡做实验](docs/walkthrough.md) 在临时项目里复现失败、修复和评审，亲自验证工作树与暂存区的区别。
+- [跟着一张卡做实验](bak_docs/walkthrough.md) 在临时项目里复现失败、修复和评审，亲自验证工作树与暂存区的区别。
 
 ## 安装与卸载
 
-[最新发布](https://github.com/owl-owo/ai-engineering-rail/releases/latest) · [首发说明](docs/releases/v0.1.md) · [维护者发布指南](docs/release.md)
+[最新发布](https://github.com/owl-owo/ai-engineering-rail/releases/latest) · [首发说明](bak_docs/releases/v0.1.md) · [维护者发布指南](bak_docs/release.md)
 
 安装器默认接入三个宿主。只用其中一个时，在安装命令末尾加上 `--target antigravity`、`--target claude-code` 或 `--target codex`。安装后请保留源码目录，命令和 Skill 会通过软链接访问它。
 
@@ -50,7 +51,7 @@ rail --help
 | [rail-fix-bug](skills/fix-bug/SKILL.md) | 核实缺陷证据，在授权内复现、修复和回归。原卡失败时沿用卡号和计数。 |
 | rail-review | `rail review` 执行本地检查，按改动生成含风险清单的评审包。宿主核对需求、差异和覆盖范围。 |
 | rail-commit | 核验实际暂存区，按授权原子提交，保留无关修改。 |
-| rail-prune | [体检与消融](skills/prune/README.md)。后续评测实施见 [M5 评测流程](docs/M5-evaluation.md)。 |
+| rail-prune | [体检与消融](skills/prune/README.md)。后续评测实施见 [M5 评测流程](bak_docs/M5-evaluation.md)。 |
 
 ```sh
 # 在业务仓库根目录执行，RAIL_ROOT 指向本插件源码根目录
@@ -77,7 +78,7 @@ python3 "$RAIL_ROOT/scripts/route_check.py" --cards TASK-01
 
 省略 `executor` 等同于 `main`。只有第三张卡会调用 owl-delegate。没有插件也能用原生子 Agent，两者都没有时可由主 Agent 依次完成。随计划一次确认分工、接收方、共享文件及读写权限，范围内无需逐卡再问。
 
-普通委派明确未派出且无写入时，主 Agent 在原卡记明原因并接手。执行异常、超时或部分写入时暂停告知用户。主 Agent 验收后才记 Done。详见[交接规则](skills/run/SKILL.md)和 [CSV 演练](docs/rule-scenarios.md)。
+普通委派明确未派出且无写入时，主 Agent 在原卡记明原因并接手。执行异常、超时或部分写入时暂停告知用户。主 Agent 验收后才记 Done。详见[交接规则](skills/run/SKILL.md)和 [CSV 演练](bak_docs/rule-scenarios.md)。
 
 ## 语言包与验证
 
