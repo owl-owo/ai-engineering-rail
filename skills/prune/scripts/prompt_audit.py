@@ -6,7 +6,6 @@ Read-only analyzer that detects:
    (ruff, mypy, clang-format, clang-tidy, eslint, prettier).
 3. BROKEN_REF: relative file paths mentioned in prompts that no longer exist on disk.
 4. UNTAGGED_RULE: long non-safety rule bullets lacking a `[YYYY-MM ...]` provenance tag.
-5. BLOCKED_HOTSPOTS: entries in `kanban/BOARD.md` under `## Blocked` to prioritize codifying.
 """
 
 from __future__ import annotations
@@ -115,26 +114,6 @@ def discover_prompt_files(repo_dir: Path) -> list[Path]:
     return sorted(set(found))
 
 
-def extract_blocked_hotspots(repo_dir: Path) -> list[str]:
-    """Read active Blocked entries from kanban/BOARD.md if present."""
-    board = repo_dir / "kanban" / "BOARD.md"
-    if not board.exists():
-        return []
-    lines = board.read_text(encoding="utf-8", errors="replace").splitlines()
-    in_blocked = False
-    entries: list[str] = []
-    for line in lines:
-        stripped = line.strip()
-        if stripped == "## Blocked":
-            in_blocked = True
-            continue
-        if in_blocked and stripped.startswith("## "):
-            break
-        if in_blocked and stripped.startswith("-") and "暂无卡点" not in stripped:
-            entries.append(stripped)
-    return entries
-
-
 def audit_repository(repo_dir: Path) -> dict[str, Any]:
     """Run all 0-Token prompt audit checks on target repository."""
     repo_dir = repo_dir.resolve()
@@ -240,18 +219,6 @@ def audit_repository(repo_dir: Path) -> dict[str, Any]:
                             ),
                         )
                     )
-
-    blocked = extract_blocked_hotspots(repo_dir)
-    for item in blocked:
-        findings.append(
-            AuditFinding(
-                code="BLOCKED_HOTSPOT",
-                severity="INFO",
-                file="kanban/BOARD.md",
-                line=1,
-                message=f"存在待沉淀的 Blocked 卡点，建议优先评估代码化下沉: {item[:80]}",
-            )
-        )
 
     return {
         "repo": str(repo_dir),

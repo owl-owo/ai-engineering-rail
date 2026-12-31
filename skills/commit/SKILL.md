@@ -17,7 +17,7 @@ description: Stage and create atomic Git commits when the user requests a commit
 
 1. 用 `git diff --cached --stat`、`git diff --cached` 和 `git diff --cached --check` 核对实际内容、删除项及范围。记录待提交的父版本和文件树，可用 `git write-tree` 标识当前索引。若使用独立索引，以实际用于提交的索引为准。
 2. 先确认工作树和候选版本一致，检查未暂存改动、未跟踪依赖和旧构建产物。存在差异或无法排除干扰时，将该笔完整快照放入干净的临时副本，按锁文件准备依赖。验收依赖 Git 历史时保留正确父版本与暂存差异。禁止靠覆盖、清理或藏起用户工作来获得干净环境。
-3. 运行项目规定的门禁。存在 `scripts/gate_check.sh` 时优先运行 `bash scripts/gate_check.sh`，补齐必要构建、静态检查、单测和本组 AC。记录快照、命令、退出码、测试数及未运行项。只有同一候选快照、相同验证条件和完整证据才可复用。最终工作树通过不能证明中间提交通过。
+3. 运行项目规定的门禁。存在 `scripts/checks/check_all.sh` 时优先运行 `bash scripts/checks/check_all.sh`，补齐必要构建、静态检查、单测和本组 AC。记录快照、命令、退出码、测试数及未运行项。只有同一候选快照、相同验证条件和完整证据才可复用。最终工作树通过不能证明中间提交通过。
 4. 任何必需项失败或缺失时停止这笔提交，查明原因、修复或重新分组，再从该笔重新验收。提交前复核父版本和内容未变化。禁止使用 `--no-verify`、`-n` 或关闭钩子绕过门禁。
 5. 参考 `git log --oneline -n 5` 确认历史语言，使用 Conventional Commits。提交后用 `git show --stat HEAD`、`git status --short` 核实范围和剩余修改。比对实际提交的父版本和 `git rev-parse 'HEAD^{tree}'` 与验收记录。若钩子等改变内容，先复核并补验，再继续下一笔或推送。
 

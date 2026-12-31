@@ -7,6 +7,7 @@ unit tests, and git-diff test anti-tampering using only Python 3.9+ standard lib
 from __future__ import annotations
 
 import json
+import os
 import re
 import shutil
 import subprocess
@@ -28,9 +29,45 @@ REVIEW_EXTENSIONS = (".ts", ".tsx", ".mts", ".cts", ".js", ".mjs", ".cjs", ".jsx
 REVIEW_FILES = ("tsconfig.json", "package.json", "biome.json")
 
 
-def detect(project_dir: Path) -> bool:
-    """Detect a TypeScript project by presence of package.json and tsconfig.json."""
+def detect_config(project_dir: Path) -> bool:
     return (project_dir / "package.json").is_file() and (project_dir / "tsconfig.json").is_file()
+
+
+def detect_source(project_dir: Path) -> bool:
+    extensions = {".ts", ".tsx"}
+    if any(p.is_file() and p.suffix.lower() in extensions for p in project_dir.iterdir()):
+        return True
+    ignored = {
+        ".git",
+        ".venv",
+        "venv",
+        "__pycache__",
+        "node_modules",
+        "build",
+        "dist",
+        "examples",
+        "vendor",
+        ".pytest_cache",
+        ".mypy_cache",
+        ".ruff_cache",
+    }
+    for folder in ("src", "tests"):
+        for directory, children, files in os.walk(project_dir / folder):
+            if Path(directory) == project_dir / "tests/env" and "demo_project" in children:
+                children.remove("demo_project")
+            children[:] = [
+                name for name in children if name not in ignored and not name.startswith(".")
+            ]
+            if any(
+                Path(name).suffix.lower() in extensions and (Path(directory) / name).is_file()
+                for name in files
+            ):
+                return True
+    return False
+
+
+def detect(project_dir: Path) -> bool:
+    return detect_config(project_dir) or detect_source(project_dir)
 
 
 def _resolve_tool(project_dir: Path, tool: str) -> str | None:

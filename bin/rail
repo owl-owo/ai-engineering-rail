@@ -9,4 +9,4 @@ while [[ -L "$SCRIPT_PATH" ]]; do
 done
 
 REPO_DIR="$(cd "$(dirname "$SCRIPT_PATH")/.." && pwd)"
-exec python3 "${REPO_DIR}/scripts/rail_cli.py" "$@"
+exec python3 "${REPO_DIR}/scripts/tools/cli.py" "$@"

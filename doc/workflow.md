@@ -2,17 +2,17 @@
 
 **用户决定做什么、怎样算做对、允许做到哪一步。主 Agent 负责把任务做完并拿出证据。** 即使把其中一张卡交给其他执行者，主 Agent 仍要按用户确认的用例验收。
 
-本文沿用 [Plan 的启动页面案例](plan.md#deliverables)，说明 `owl-rail` 如何用一个入口串起 Plan 和 Run。主 Agent 负责组织这两个阶段，用户无需记住内部文件名，也无需另找一个 Agent 管理流程。
+本文沿用 [Plan 的启动页面案例](plan.md#deliverables)，说明 `rail-run` 如何用一个入口串起 Plan 和 Run。主 Agent 负责组织这两个阶段，用户无需记住内部文件名，也无需另找一个 Agent 管理流程。
 
-**实现现状**　本文描述目标设计。当前[全局规则](../rules/AGENTS.md)仍包含规划细节，[rail-run](../skills/run/SKILL.md) 仍是独立 Skill，开工时读取计划和看板。统一入口、内部阶段文件和三份文件的完整交接尚未落地。
+**实现现状**　[全局规则](../rules/AGENTS.md)引导主 Agent 进入 [rail-run](../skills/run/SKILL.md)。[规划](../skills/run/references/plan.md)和[执行](../skills/run/references/run.md)按需加载。三份文件通过[交接检查](../scripts/workflow/check_plan.py)核对编号、覆盖与依赖，业务语义和授权由主 Agent 核实。
 
-[启动与恢复](#resume) · [执行案例](#case) · [状态与证据来源](#sources) · [异常处理](#exceptions) · [Skill 分工](#skills) · [目录设计](#layout) · [优点与风险](#risks)
+[启动与恢复](#resume) · [执行案例](#case) · [状态与证据来源](#sources) · [异常处理](#exceptions) · [Skill 分工](#skills) · [目录设计](#layout) · [脚本目录](#scripts) · [优点与风险](#risks)
 
 ## 1. 一次任务怎样走完
 
 ```mermaid
 flowchart TD
-    A["原生 Plan"] --> B["owl-rail 拟定方案<br/>和验收用例"]
+    A["原生 Plan"] --> B["rail-run 拟定方案<br/>和验收用例"]
     B --> C{"用户授权范围"}
     C -->|只要方案或文档| D["按授权交付"]
     C -->|保存并开发| E["保存并核对文档"]
@@ -26,7 +26,7 @@ flowchart TD
 
 ### 新任务怎样启动，旧任务怎样继续
 
-`owl-rail` 根据用户当前的意图和已确认的授权选择阶段。图中画的是一次新任务。恢复任务时，主 Agent 从原来的交接记录继续。
+`rail-run` 根据用户当前的意图和已确认的授权选择阶段。图中画的是一次新任务。恢复任务时，主 Agent 从原来的交接记录继续。
 
 | 用户当前的请求 | 主 Agent 通过统一入口做什么 |
 | --- | --- |
@@ -44,13 +44,15 @@ flowchart TD
 
 | 阶段 | 谁做决定 | 读什么、调用什么、得到什么 |
 | --- | --- | --- |
-| 规划 | 主 Agent 起草，用户确认 | 按[规划设计](plan.md#calls)，`owl-rail` 引导主 Agent 读取 Plan 阶段说明。主 Agent 优先借助 `owl-qa` 设计用例，缺少时用内置提示，再按验收结果拆卡 |
-| 交接 | 主 Agent 核对授权和项目规则 | 按卡号和验收标准核对业务项目的 [PLAN.md](plan.md#plan)、[TEST.md](plan.md#test) 和 [BOARD.md](plan.md#board)，确定可以开始的任务 |
-| 选卡 | 主 Agent 按计划已定的分工和依赖选择本批卡号 | [route_check.py](../scripts/route_check.py) 用 `--cards` 检查状态、依赖和路径冲突。主 Agent 复核共享资源、交接记录和熔断状态。新卡先认领，进行中的卡先查原执行结果 |
+| 规划 | 主 Agent 起草，用户确认 | 按[规划设计](plan.md#calls)，`rail-run` 引导主 Agent 读取 Plan 阶段说明。主 Agent 优先借助 `owl-qa` 设计用例，缺少时用内置提示，再按验收结果拆卡 |
+| 交接 | 主 Agent 核对授权和项目规则 | 用 [check_plan.py](../scripts/workflow/check_plan.py) 按卡号和验收标准核对业务项目的 [PLAN.md](plan.md#plan)、[TEST.md](plan.md#test) 和 [BOARD.md](plan.md#board)，确认交接文件关联完整 |
+| 选卡 | 主 Agent 按计划已定的分工和依赖选择本批卡号 | [check_tasks.py](../scripts/workflow/check_tasks.py) 用 `--cards` 检查状态、依赖和路径冲突。主 Agent 复核共享资源、交接记录和熔断状态。新卡先认领，进行中的卡先查原执行结果 |
 | 执行 | 主 Agent 按原卡的 `executor` 分工 | `main` 或省略时自己做，`native` 交给宿主原生子 Agent，`owl-delegate` 按 `references/delegate.md` 通过外部 Skill 委派。成果交回主 Agent |
-| 验收 | 主 Agent 对照用例判断结果 | 运行项目约定的检查。需要代码评审时，`rail review` 由 [rail_cli.py](../scripts/rail_cli.py) 先调用语言包检查，再收集差异和风险清单，供主 Agent 审阅 |
-| 失败处理 | 主 Agent 判断原因和修复权限 | 真实失败由 [circuit_breaker.py](../scripts/circuit_breaker.py) 按卡计数。已确认且获准修复的缺陷，在未熔断时交给 [rail-fix-bug](../skills/fix-bug/SKILL.md)，修复后回原卡复验 |
+| 验收 | 主 Agent 对照用例判断结果 | 运行项目约定的检查。需要代码评审时，`rail review` 由 [cli.py](../scripts/tools/cli.py) 先调用语言包检查，再收集差异和风险清单，供主 Agent 审阅 |
+| 失败处理 | 主 Agent 判断原因和修复权限 | 真实失败由 [failure_limit.py](../scripts/workflow/failure_limit.py) 按卡计数。已确认且获准修复的缺陷，在未熔断时交给 [rail-fix-bug](../skills/fix-bug/SKILL.md)，由主 Agent 收回证据并复验 |
 | 交付 | QA 核对证据，主 Agent 汇总给用户 | 按 `references/milestone.md` 汇总实际改动、验证版本、已验和未验项，列出还需用户判断的事项 |
+
+任务卡是主 Agent 安排执行和跟踪进度的依据。委派时按卡提取获准共享的上下文。调用独立工具时，主 Agent 把需要的事实直接交给工具。例如修复只需复现步骤、预期、实际结果、相关代码与可改范围。工具返回修复证据，由主 Agent 关联原任务、复验和更新状态。单独使用评审、修复或提交都无需建立看板。
 
 <a id="case"></a>
 
@@ -106,7 +108,7 @@ Plan 阶段确定方案、用例和任务分工，分别落在三份文件里。
 | 需求场景、目标、设计理由、方案和本次授权边界 | 业务项目的 `kanban/PLAN.md` | 规划的主 Agent 根据用户确认的决定更新，项目专项限制仍然有效 |
 | 某种输入下具体期待什么、怎样判定 | `kanban/TEST.md` 中对应的用例 | 主 Agent 组织测试设计，预期变更须经用户确认。运行结果不改写预期 |
 | 每张卡的依赖、范围、已定分工、当前状态和交接 | `kanban/BOARD.md` 中的原卡及所在列 | 主 Agent 维护原卡。熔断器可代为移卡，主 Agent 核实结果。卡片只能在已批准的边界内分配权限 |
-| 某卡累计失败几次、连续同错几次、是否熔断 | 当前工作区的 `.agents/.circuit_breaker.json` | 由 [circuit_breaker.py](../scripts/circuit_breaker.py) 按卡更新。看板保留阻塞原因和必要的错误指纹，不另算一套次数 |
+| 某卡累计失败几次、连续同错几次、是否熔断 | 当前工作区的 `kanban/errors.json` | 由 [failure_limit.py](../scripts/workflow/failure_limit.py) 按卡更新。看板保留阻塞原因和必要的错误指纹，不另算一套次数 |
 | 哪个版本实际跑过什么、结果如何 | 该次执行的原始记录，如测试报告、事件时序或现场确认记录 | 执行者提供，主 Agent 核对版本、用例、操作和结果。原卡只引用记录位置，交付时据此汇总 |
 | 已入库用例的版本和长期验证历史 | 可选的 `owl-qa` 受管资料 | QA 按获批范围维护。项目级 `TEST.md` 是汇总视图 |
 
@@ -127,7 +129,7 @@ Plan 阶段确定方案、用例和任务分工，分别落在三份文件里。
 
 **先认领也可能遇到中断。** 若会话恰好在认领后、收到委派结果前退出，原卡仍在 In Progress。仅凭这列无法知道请求是否送达。新会话必须先查原请求和文件变化，不能因为「没找到回执」就当成「从未发出」。
 
-当前 [route_check.py](../scripts/route_check.py) 允许选中 Todo 和 In Progress，拒绝 Blocked 和 Done。它不读取熔断文件，也不区分首次派发与恢复。**目标设计**是让开工检查区分新派发和恢复，只允许从 Todo 发起新认领，并检查熔断记录。在脚本支持前，主 Agent 仍须逐项核实，校验通过本身不授予派发权限。
+[check_tasks.py](../scripts/workflow/check_tasks.py) 的 `--cards` 只接受 Todo，`--resume --cards` 只检查 In Progress，两者都复查本轮三份文件的交接和本地熔断记录。Blocked 和 Done 均不能派发。恢复检查通过后仍须核实派发回执和实际改动，不能据此重派。
 
 ### 4.3 什么时候阻塞，谁能恢复
 
@@ -148,8 +150,8 @@ Plan 阶段确定方案、用例和任务分工，分别落在三份文件里。
 
 ### 4.4 怎样避免重复记账和错误放行
 
-- **一次执行只记一次。** 主 Agent 核对原始执行记录。门禁已经记账就不再重复调用熔断器。另一轮真实执行即使指纹相同仍要累计。UI-03 在旧版按预期检出误报属于预期结果，不计失败。无法确认是否记账成功时，暂停并核实，避免再次累加。
-- **中间检查通过不清零。** 若 UI-02 已连续同错两次，代码检查通过后再跑 UI-T3，仍因同一原因失败，就达到第三次。只有原卡各项验收都满足，才能重置非熔断计数。重置失败时不得转 Done。
+- **一次执行只记一次。** 日志副本沿用原 `--event-id`，重跑换新编号。原卡以 `  - 失败记录: job-17` 引用最近一次失败，重置后撤掉活动引用，历史证据保留。主 Agent 核对原始执行记录。门禁已经记账就不再重复调用熔断器。另一轮真实执行即使指纹相同仍要累计。UI-03 在旧版按预期检出误报属于预期结果，不计失败。无法确认是否记账成功时，暂停并核实，避免再次累加。
+- **中间检查通过不清零。** 仅最终门禁可显式传 `--card "$ID" --final`，手动验收完成后用 `reset --card "$ID" --accepted`。若 UI-02 已连续同错两次，代码检查通过后再跑 UI-T3，仍因同一原因失败，就达到第三次。只有原卡各项验收都满足，才能重置非熔断计数。重置失败时不得转 Done。
 - **记录不一致时先停。** 熔断器先写本地计数，再尝试移动看板卡片。若写入中断，JSON 已熔断而看板仍为 In Progress，立即停机，保留现场并补齐 Blocked 记录，等待人工处理。反过来，看板已 Blocked 而 JSON 没有熔断，也不能放行，阻塞可能来自授权或委派异常。
 - **换工作区要核实历史。** 首次执行可能还没有计数文件。若已有失败记录却无法确认原工作区的最新计数，先暂停相关任务，找回原始记录或交人核实。不能把缺失当作零，也不能凭卡片摘要重建次数。
 
@@ -169,13 +171,13 @@ Plan 阶段确定方案、用例和任务分工，分别落在三份文件里。
 
 ## 6. Rail 有哪些 Skill
 
-目标设计有 **1 个主工作流 Skill 和 5 个独立工具 Skill**。只有 `owl-rail` 负责选择 Plan 或 Run。两个阶段的说明随入口安装，按需读取，不单独注册。用户可以直接使用独立工具，例如只请 AI 评审已有改动。
+Rail 有 **1 个主工作流 Skill 和 5 个独立工具 Skill**。只有 `rail-run` 负责选择 Plan 或 Run。两个阶段的说明随入口安装，按需读取，不单独注册。用户可以直接使用独立工具，例如只请 AI 评审已有改动。
 
 | Skill | 什么时候用 | 负责到哪里 |
 | --- | --- | --- |
-| `owl-rail` | 新建计划、获批开工或明确要求接续已有任务 | 引导主 Agent 选择阶段，组织规划、执行、验收与交付 |
+| `rail-run` | 新建计划、获批开工或明确要求接续已有任务 | 引导主 Agent 选择阶段，组织规划、执行、验收与交付 |
 | [rail-init](../skills/init/SKILL.md) | 首次接入业务项目 | 识别语言和现有检查，补齐缺少的项目规则、看板与命令入口 |
-| [rail-fix-bug](../skills/fix-bug/SKILL.md) | 确认缺陷且获准修复 | 复现、定位、修复并验证回归，按卡执行时交回原卡验收 |
+| [rail-fix-bug](../skills/fix-bug/SKILL.md) | 确认缺陷且获准修复 | 复现、定位根因、核查同类路径、修复并验证回归 |
 | [rail-review](../skills/review/SKILL.md) | 需要评审改动 | 收集检查结果和差异，判断是否符合需求，列出问题及未覆盖范围 |
 | [rail-commit](../skills/commit/SKILL.md) | 用户授权提交 | 逐笔核对暂存内容和对应版本的验证记录，提交后报告范围。推送另需授权 |
 | [rail-prune](../skills/prune/SKILL.md) | 里程碑后、反复出错或更换模型时 | 对照任务回放评估规则价值，提出保留、精简或继续调查的建议 |
@@ -188,14 +190,14 @@ Plan 阶段确定方案、用例和任务分工，分别落在三份文件里。
 
 ### Rail 插件仓库
 
-下图是目标目录。`skills/owl-rail/SKILL.md` 只说明入口条件、阶段选择和需要读取的文件。`references/` 中的文件供主 Agent 按需查阅。外部工具只接收获准共享的任务材料。
+下图列出当前目录。`skills/run/SKILL.md` 只说明入口条件、阶段选择和需要读取的文件。`references/` 中的文件供主 Agent 按需查阅。外部工具只接收获准共享的任务材料。
 
 ```text
 owl-rail/
 ├── AGENTS.md              维护 Rail 仓库时遵守的项目规则
 ├── rules/                 安装到宿主的全局规则和安全红线
 ├── skills/                每个 Skill 一个目录，SKILL.md 写主流程
-│   ├── owl-rail/          主工作流
+│   ├── run/               主工作流
 │   │   ├── SKILL.md       识别新任务、开工和恢复请求
 │   │   └── references/
 │   │       ├── plan.md           需求澄清、方案评审和保存
@@ -212,25 +214,65 @@ owl-rail/
 │   ├── commit/            逐笔验收和提交
 │   └── prune/             规则复盘说明、检查脚本和对照任务样例
 ├── bin/                   rail 终端命令入口
-├── scripts/               安装、命令分发、批次校验、失败计数与插件自检
+├── scripts/               脚本手册与实现
+│   ├── tools/             安装、命令行入口与发布
+│   ├── workflow/          方案检查、看板解析、任务检查与失败熔断
+│   └── checks/            工具调用前检查与插件验收
 ├── language-packs/        C++、Python、TypeScript 各自的检查脚本、风险清单和模板
 ├── plugin.json            Antigravity 插件清单
 ├── hooks.json             Antigravity 工具调用前的钩子配置
 ├── .claude-plugin/        Claude Code 插件清单
-├── tests/                 验证 Rail 自身的脚本、安装和规则
-├── examples/              用于演练检查流程的 C++ 和 TypeScript 示例项目
-├── evals/                 用于比较 Agent 行为的任务、样例和评分工具
-├── .github/workflows/     持续集成和发布流程
-├── doc/                   正式设计文档，含总览、Plan、工作流与价值验证
-├── bak_docs/              旧版设计、演练和发布文档备份
-├── record/                重新设计的讨论起点和历史评测依据
+├── tests/
+│   ├── README.md          M1～M4 场景、维护用例与演练说明
+│   ├── cases/             工作流、迁移保护和发布用例，conftest.py 注册夹具
+│   └── env/               临时项目、共享操作和离线 GitHub 环境
+│       └── demo_project/  cpp、python、typescript 三个可独立演练的项目
+├── .github/
+│   ├── workflows/         持续集成和发布流程
+│   ├── release-please-config.json      发布规则
+│   └── .release-please-manifest.json   根包版本
+├── doc/                   正式设计、测试方案与发布指南
 ├── assets/                说明文档使用的图片
 └── kanban/                开发 Rail 自身的计划与看板
 ```
 
-例如，主 Agent 按 `rail-review` 做代码评审时，调用终端命令 `rail review`。[bin/rail](../bin/rail) 把参数交给 [scripts/rail_cli.py](../scripts/rail_cli.py)，其中的 `cmd_review` 先通过 `cmd_check` 调用[语言包](../language-packs/README.md)中的 `runner.py`。检查通过后，主 Agent 结合差异和风险清单判断行为是否符合预期。
+Rail 自身合并至 `main` 后由 GitHub Actions 维护发布候选。发布 PR 合并后还要复验合并提交。操作步骤见[发布指南](release.md)。
 
-工具调用前的检查由宿主触发。只有宿主配置了对应钩子并发出匹配事件时，[pre_tool_guard.py](../scripts/pre_tool_guard.py) 才能检查这次操作。各宿主的接入方式见[安装说明](../scripts/README.md)。
+例如，主 Agent 按 `rail-review` 做代码评审时，调用终端命令 `rail review`。[bin/rail](../bin/rail) 把参数交给 [scripts/tools/cli.py](../scripts/tools/cli.py)，其中的 `cmd_review` 先通过 `cmd_check` 调用[语言包](../language-packs/README.md)中的 `runner.py`。检查通过后，主 Agent 结合差异和风险清单判断行为是否符合预期。
+
+工具调用前的检查由宿主触发。只有宿主配置了对应钩子并发出匹配事件时，[check_tool.py](../scripts/checks/check_tool.py) 才能检查这次操作。各宿主的接入方式见[安装说明](../scripts/README.md)。
+
+<a id="scripts"></a>
+
+### scripts/ 脚本目录
+
+三个目录按职责划分。要理解一张任务卡从交接到执行的过程，先读 `workflow/`。调用时机、完整流程图和排障步骤见[脚本手册](../scripts/README.md#flow)。
+
+#### tools/ · 基础工具与插件交付
+
+| 脚本 | 作用 |
+| --- | --- |
+| [install.sh](../scripts/tools/install.sh) | 在 Antigravity、Claude Code 和 Codex 中安装、升级或卸载 Skill、规则与命令。 |
+| [cli.py](../scripts/tools/cli.py) | 实现 `rail init`、`format`、`check` 和 `review`，按项目语言调用相应的语言包。 |
+| [release.py](../scripts/tools/release.py) | 在发布流程中核对目标提交、版本和发布来源，并保护标签与 Release 的创建。 |
+
+#### workflow/ · 任务工作流
+
+| 脚本 | 作用 |
+| --- | --- |
+| [check_plan.py](../scripts/workflow/check_plan.py) | 检查 PLAN、TEST、BOARD 的版本、验收标准、用例引用和任务依赖是否匹配。 |
+| [read_board.py](../scripts/workflow/read_board.py) | 只读解析看板列和任务卡，供交接、批次检查等脚本复用。 |
+| [check_tasks.py](../scripts/workflow/check_tasks.py) | 检查待认领或恢复的任务卡、前置依赖和并行批次的路径冲突；不负责派单。 |
+| [failure_limit.py](../scripts/workflow/failure_limit.py) | 按卡记录真实失败、识别熔断条件，并在需要时尝试将原卡移入 Blocked。 |
+
+#### checks/ · 安全护栏与插件验收
+
+| 脚本 | 作用 |
+| --- | --- |
+| [check_tool.py](../scripts/checks/check_tool.py) | 由支持并配置了钩子的宿主调用，检查工具操作并返回允许、询问或拒绝决定。 |
+| [check_test_edits.py](../scripts/checks/check_test_edits.py) | 检查本仓库测试差异中的断言删除和新增跳过标记，处理已批准的迁移快照。 |
+| [check_plugin.py](../scripts/checks/check_plugin.py) | 检查插件清单、钩子、规则、Skill 和语言包结构，并执行钩子自检。 |
+| [check_all.sh](../scripts/checks/check_all.sh) | 按顺序运行本仓库的代码检查、插件自检、测试保护和自动测试。 |
 
 ### 接入 Rail 的业务项目
 
@@ -241,7 +283,7 @@ owl-rail/
 │   ├── PLAN.md                  场景、目标、设计理由、方案和授权边界
 │   ├── TEST.md                  测试用例、操作、预期和判断依据
 │   └── BOARD.md                 任务卡及其分工、依赖、状态和交接
-├── .agents/.circuit_breaker.json  本地失败计数，发生失败时写入
+├── kanban/errors.json  本地失败计数，发生失败时写入
 └── test/                        可选，owl-qa 默认管理的长期用例和项目总览
 ```
 

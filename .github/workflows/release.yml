@@ -35,11 +35,13 @@ jobs:
       - id: decision
         env:
           GH_TOKEN: ${{ github.token }}
-        run: python3 scripts/release_guard.py
+        run: python3 scripts/tools/release.py
       - id: release
         if: steps.decision.outputs.mode == 'candidate'
         uses: googleapis/release-please-action@27f1e904f8f8f51ba798e71484ab92895a74d0dc # v5.0.4
         with:
+          config-file: .github/release-please-config.json
+          manifest-file: .github/.release-please-manifest.json
           skip-github-release: true
       - id: candidate
         if: steps.release.outputs.prs_created == 'true'

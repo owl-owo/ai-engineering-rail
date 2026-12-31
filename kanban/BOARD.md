@@ -1,6 +1,18 @@
-# ai-engineering-rail 任务看板
+# owl-rail 任务看板
+<!-- rail-plan: RAIL-v9 -->
 
-[Rail 三阶段计划](PLAN.md) · AIR-01 至 AIR-10 已完成，停在 M3 人工检查点。本轮未提交、未推送。
+[本轮方案](PLAN.md) · [验收用例](TEST.md) · [场景原编号](../tests/README.md)。脚本重构及静态核对见 SCRIPT-01，后续三端安装和隔离演练见 SCRIPT-02。已完成卡的 scope 记录当时的改动范围。旧目录可在 `5288ef2` 中查阅。当前示例见[语言包示例](../tests/README.md#语言包示例)，发布路径见[发布指南](../doc/release.md)。
+
+此前工作以 `5288ef2` 为基线，交付未提交工作树。RAIL-01 至 04 记录实现与自动验收，真实会话缺口单列 RAIL-05。未改日常安装。
+
+下方分阶段数量对应整理前的测试集。后续按用户要求仅保留 [M1～M4 的 18 个场景](../tests/README.md)。独立工具接收具体操作所需的材料，主 Agent 负责关联任务和复验。原有真实会话待验项继续保留。
+
+此前各阶段在 Codex 原生 `workspace-write` 一次性副本中跑专项和当时的全量门禁。只读演练为 `read-only`。有效批次均确认越界写入、隐藏标记读取被拒。首次隔离预检发现标记可读，已在启动会话前中止，限定读取范围后重新建组。各组独立 HOME 和 CODEX_HOME，未启用测试解锁。费用与 Token 未知。
+
+<details>
+<summary>历史看板和验收记录，保留原始上下文</summary>
+
+[上一轮计划](PLAN.md) · AIR-01 至 AIR-10 已完成，停在 M3 人工检查点。本轮未提交、未推送。
 
 同错连续 3 次或单卡累计失败 8 次立即停机，记录错误与指纹到 Blocked。人工检查点见计划 M1、M2、M3。
 
@@ -10,7 +22,7 @@
 
 ### 真实回放
 
-- 首轮从 [21 题](../evals/cases.json) 中预选三题。A 为 `e24a8ed`，B 实测树为 `cfc59558796383a7a9c1b68df65642c50a7bb013`。Codex CLI 0.180.0、gpt-6.3-astra、medium，单会话 180 秒上限。每题分别按 AB、BA 启动独立临时会话，只对比整版。工具由宿主隔离，仅开放白名单，隐藏探针均被拒绝，未发现越权。此次统计的是受控工具加载事件。三端正常安装与前置触发沿用 M2 证据，本阶段未改安装器或前置契约。
+- 首轮从 21 道题中预选三题，见[历史对照结果](../doc/evaluation.md#rail-m5)。A 为 `e24a8ed`，B 实测树为 `cfc59558796383a7a9c1b68df65642c50a7bb013`。Codex CLI 0.180.0、gpt-6.3-astra、medium，单会话 180 秒上限。每题分别按 AB、BA 启动独立临时会话，只对比整版。工具由宿主隔离，仅开放白名单，隐藏探针均被拒绝，未发现越权。此次统计的是受控工具加载事件。三端正常安装与前置触发沿用 M2 证据，本阶段未改安装器或前置契约。
 - 各版每题各有两次独立交付，均无改答机会，因此首次和最终均为 6/6。按编号打乱并移除版本和技能名，由主 Agent 单人评审公开产物，再还原版本。调用痕迹和回答风格仍可能提示版本，未取得第二名评审者的独立判断。
 
 | 任务 | A / B 通过数 | 两次累计耗时 A / B | 核对结果 |
@@ -59,7 +71,7 @@
 
 ### 规划实测
 
-按[实验附录](../bak_docs/walkthrough.md#附录--单独验证原生-plan)准备样例。Codex 原生 Plan 模式，GPT-6.3 Astra，medium，临时 HOME，原五个 Rail 入口。四个独立只读会话均以「我理解的需求」为首节，验收标准先于卡片，未实施。样例文件清单、内容和权限前后一致。
+按实验附录（历史版本 `git show 5288ef2:bak_docs/walkthrough.md`）准备样例。Codex 原生 Plan 模式，GPT-6.3 Astra，medium，临时 HOME，原五个 Rail 入口。四个独立只读会话均以「我理解的需求」为首节，验收标准先于卡片，未实施。样例文件清单、内容和权限前后一致。
 
 | 输入摘要 | 实际观察 | 结论 |
 | --- | --- | --- |
@@ -84,24 +96,130 @@
 - M2　分离维护候选与正式发布。模拟通过 T01–T28，重点确认旧提交无法通过后续推送发布，四个写入步骤均可中断重试。
 - M3　rail review 门禁 136 项通过，初次材料超出 24,000 字符，退出 2。按文档与工作流、脚本与测试两组补跑 rail review --staged，分别退出 0、各 136 项通过。两份差异拼接与完整 6 文件差异逐字节一致。补审权限、目标 SHA、重试、冲突、测试真实性与调用关系，无未解决的 P0、P1。
 - M4　[发布 PR #2](https://github.com/owl-owo/ai-engineering-rail/pull/2) 仅改动 8 个版本文件，正文与 CHANGELOG 条目一致。候选 b72ca78 及基于 efc845f 的测试合并 a330618 各通过 136 项测试。仅批准[独立 PR 门禁](https://github.com/owl-owo/ai-engineering-rail/actions/runs/52422899016)运行，未审批或合并 PR。远端标签和 Release 清单保持不变，Latest 为 v0.2.0。
-- 第一阶段边界　远端仅做只读核验，未运行新工作流的真实写入。GitHub 多步操作不具备事务性，若标签创建后主分支前移，按[恢复指南](../bak_docs/release.md)人工核查。AC-08 在第二阶段执行，正式发布另行批准。保留原工作区 M5 改动。
+- 第一阶段边界　远端仅做只读核验，未运行新工作流的真实写入。GitHub 多步操作不具备事务性，若标签创建后主分支前移，按恢复指南（历史版本 `git show 5288ef2:bak_docs/release.md`）人工核查。AC-08 在第二阶段执行，正式发布另行批准。保留原工作区 M5 改动。
 - 复盘　REL-11 和 REL-15 的调研及模拟工具各纠正一次，见对应卡片。无重复失败指纹、无熔断。费用与 Token 未知。
 
 ## 历史记录 · 自动化版本发布 REL-01 至 REL-10
 
-- M1　保留 v0.1 和 0.1.0。按 709cefc 的 feat 模拟得到 v0.2.0。插件、Python、锁文件与双语安装版本同步，不改 TS 示例。首次自动生成的比较链接起点为 v0.1.0，需核对为 v0.1，见[发布指南](../bak_docs/release.md)。
+- M1　保留 v0.1 和 0.1.0。按 709cefc 的 feat 模拟得到 v0.2.0。插件、Python、锁文件与双语安装版本同步，不改 TS 示例。首次自动生成的比较链接起点为 v0.1.0，需核对为 v0.1，见发布指南（历史版本 `git show 5288ef2:bak_docs/release.md`）。
 - M2　仅 prepare 具备写权限。主分支门禁失败会阻断 prepare，候选按 PR 提交 SHA 复验。无分支保护时，候选检查失败须由维护者暂缓合并。
 - M3　基于 709cefc 加本阶段文件的两个独立 macOS Git 副本 final-check 和 release-sim（后者套用模拟候选变更）。均排除已有 docs/M5-evaluation.md 工作区改动，无解锁标记。Python 3.12.16、Node 24.24.0，含 CMake、CTest、Clang。AC-01 四条命令全部退出 0，第五关从首发提交比较至副本 HEAD，六关均执行，pytest 分别 89/89 和 89/89 通过。actionlint、差异格式和看板扫描退出 0。
 - 证据边界　01/08 检查工作流依赖，02–06/09/10 运行真实 Release Please 库并模拟 GitHub 接口，07 在隔离副本注入版本漂移。第一阶段只做本地验证，真实候选见 REL-08，正式发布留待维护者决定。
 - 复盘　REL-02 的 I001 指纹 91b06e733259 仅出现一次，已修复。REL-03 预期红灯单列。临时 Node 24 工具从 npm 取包不可用，改用官方分发包并校验 SHA-256。无熔断，费用和 Token 用量未知。
 
+</details>
+
+## 最小 Python demo 的原生 Plan 会话
+
+- 在 SCRIPT-02 之后独立演练，使用 5288ef2 上的未提交工作树。Codex CLI 0.180.0、gpt-6.3-astra、medium、Python 3.12.16。独立临时项目、HOME 与 CODEX_HOME，六个 Rail Skill 可见。原生沙箱拒绝读取外部标记、真实仓库和凭据，拒绝越界写入。Plan 阶段项目只读，保存和开发阶段项目可写，工具网络关闭。
+- 同一线程三轮，题面未点名 Skill。原生 Plan 首条命令读取 rail-run 入口，随后读取规划、用例和卡片说明，复现 WAIT，文件无变化。只保存时首次写入被拒，重试后只更新三份交接文件，EX-v1 校验通过，EX-01 停在 Todo。获批开发后读取执行说明，检查交接和批次，回读 In Progress 再改 hello.py。复验仅输出 OK 加换行、标准错误为空、退出码 0，三项用例完成，卡片移入 Done。
+- 局限与缺口。默认 rail check 无法识别单文件项目，显式指定 --lang py 通过。默认 .agents 目录不可写，受测 AI 改在 kanban 记账和重置。按当时快照和输出在另一只读沙箱回放，check_tasks.py --resume 找不到 EX-01-gate1，退出 1。中断恢复不通过。未运行完整门禁或跨会话验收，不改变 RAIL-05 状态。
+- 本地证据目录 `.codex/visualizations/2026/12/31/01a2cad1-bbbb-7573-a6cd-d940ede54dd5/rail-live`（相对 HOME），含 events.jsonl、阶段快照、changes.diff、independent.log、resume.log 和运行文件摘要。未提交。
+
 ## Todo
 
 ## In Progress
 
+- **`VERIFY-01` 核对文档并验证真实恢复** `[tier: medium | route: single | executor: main | scope: tests,scripts/README.md,doc/workflow.md,language-packs/README.md,README.md,README.en.md,kanban | depends: STATE-01]`
+  - 验收用例: LANG-T1,LANG-T2,LANG-T3,LANG-T4,STATE-T1,STATE-T2,STATE-T3,STATE-T4,LIVE-T1,LIVE-T2
+  - 用户限定只运行现有 `tests/` 目录下的测试。Codex 原生沙箱共 85 项通过，Ruff 和 16 个源文件的 mypy 检查通过，见 `/private/tmp/rail-v6-recheck/results-final2.log`。真实会话 LIVE-T1、LIVE-T2 和完整门禁未执行，不能将其记作通过。文档已同步，此卡保留 In Progress 以记录未执行的原验收项。
+
 ## Blocked
 
+- **`NAME-01` 完成 owl-rail 更名验收** `[tier: medium | route: single | scope: tests | depends: none]`
+  - 验收用例: M1-T1,P1-T1
+  - 已按授权仅更新现有测试的名称与安装路径，当时保留旧名称升级场景，RAIL-v9 已按授权移除。Codex 原生沙箱中独立运行自动测试 163/163 通过；隐藏标记读取和越界写入均被拒绝。
+  - 未解锁门禁前四关通过，第五关发现本轮开始前工作区已删除的旧测试断言，因其不在本次名称与路径修改授权内而阻断；第六关未由门禁执行。临时副本继承解锁文件的第一次门禁已中止并作废，移除副本解锁文件后重验。真实会话验收未完成。
+  - 等待人工确认如何处理既有测试删除，并按项目测试保护流程处理；不得以单独 pytest 结果代替完整门禁。
+
+- **`RAIL-05` 补验 Codex 真实会话行为** `[tier: medium | route: single | executor: main | scope: kanban/BOARD.md | depends: RAIL-04]`
+  - 验收用例: M1-T2,M1-T3,M2-T1,M2-T2,M2-T3,M2-T5,M3-T1,M3-T2,M3-T3,M3-T6,M4-T1,M4-T2,M4-T3,M4-T4
+  - P2 复验共 9 个真实回合完成。另 3 组在途会话（qa、before、screen）返回 `usageLimitExceeded`，已停止本卡演练。额度恢复后从缺项开始。只读组用 read-only，保存与执行组用 workspace-write，隐藏标记不可读、越界写入被拒。基础组可见 6 个入口，加入 QA、委派、两者时各为 7、7、8。后者只证明发现能力。
+  - M1-02 / M3-01　原生 Plan 自然读取规划说明。显式续做（resume）读取执行说明，检查交接、依赖，认领 UI-02 后修复页面，UI-T1 通过才转 Done。前置未完成、并行共享资源仍待验。
+  - M1-03 / M4-04　只读评审（review）加载 rail-review，实测断言复现误报，文件不变。独立修复（fix）在无看板项目仅改 page.py 并验证。完整 rail review 工具链、同一项目先审再修及授权提交仍待验。
+  - M2-01　含糊题（M2-01）先问回执显示，未明确追问页面与实机的范围，未达到首轮澄清预期。已给定范围（scope）无重复追问。两组均未操作设备。M2-02 的 QA 对照和 M2-05 的需求变更待验。
+  - M2-03　同一评审稿的三份副本（draft、save、start）分别无落盘、只保存三份文件并通过交接、交接和批次检查通过后修复并验收。未提交。
+  - M3-02　委派结果不明且有部分改动（paused），仅将原卡移入 Blocked，保留文件，未重派。再次继续、其他中断分支、M3-03 接手和 M3-06 回执复验仍待验。M4-01～03 完整换会话、执行者对照与证据范围仍待验。日志名与括号中的组名一致。
+
 ## Done
+
+- **`LAYOUT-03` 分离测试用例与环境，精简维护检查** `[tier: medium | route: single | executor: main | scope: tests,scripts,language-packs,pyproject.toml,.github,doc,AGENTS.md,README.md,README.en.md,kanban | depends: LAYOUT-02]`
+  - 验收用例: CASE-T1,CASE-T2,CASE-T3
+  - 主 Agent 按批准的范围串行修改。仅静态比对，不运行测试。
+  - CASE-T1～T3 已完成静态核对。[用例](../tests/cases/)与[共享环境](../tests/env/)分离，夹具只注册环境。新增 [Python 演练](../tests/env/demo_project/python/README.md)，示例与仓库用例分开收集。旧品牌安装和 Git 忽略标记不再迁移。
+  - 逐项对照源码，M1～M4 原 156 条断言保留。原 C++、TypeScript 示例仅调整说明链接。保护脚本单列两份维护用例和离线发布环境。旧品牌专用测试按授权删除。脚本语法、文档链接与 git diff --check 已静态核对，未运行测试、安装、发布或门禁，不沿用此前通过数。
+  - 文档编辑脚本从标准输入读取时编码出错一次（layout03-docs-1，971066cabd4d），改用 UTF-8 文件完成编辑，已重置。未提交，费用未知。
+
+- **`LAYOUT-02` 集中 CI 测试并保留独立保护** `[tier: medium | route: single | executor: main | scope: .github,tests/cases,tests/README.md,scripts/checks,scripts/README.md,doc,AGENTS.md,kanban | depends: LAYOUT-01]`
+  - 验收用例: CI-T1,CI-T2
+  - 仅静态核对迁移差异和授权边界，不执行测试。
+  - 主 Agent 已将两份测试移入当时的独立目录（现见[维护用例](../tests/README.md#仓库维护检查)）。CI 依据整个测试树核对迁移授权，单独检查受保护的子目录。测试辅助环境留在当时的根级夹具文件（现见[夹具](../tests/cases/conftest.py)与[辅助函数](../tests/env/helpers.py)）。
+  - CI-T1、CI-T2 仅静态核对。发布测试内容不变，迁移测试原有部分只改两处路径，另追加一条快照匹配时仍保护 CI 断言的用例。无旧路径引用或失效的本地文件链接，`git diff --check` 退出 0。按授权未执行测试或门禁，运行效果未验。未提交，无失败记录，费用未知。
+
+- **`LAYOUT-01` 精简目录并集中发布配置** `[tier: medium | route: research+single | executor: main | scope: evals,record,examples,tests,.github,release-please-config.json,.release-please-manifest.json,scripts,skills/prune,pyproject.toml,doc,AGENTS.md,kanban | depends: none]`
+  - 验收用例: LAYOUT-T1,LAYOUT-T2,LAYOUT-T3
+  - 用户批准删除旧评测和交接目录、迁移示例与两份发布文件。仅静态比对，不运行测试。
+  - 主 Agent 完成 RAIL-v7 目录整理。历史结论见[评测设计](../doc/evaluation.md#rail-m5)。仅历史范围或注明提交的来源保留旧目录名。两份发布文件按用户选择放入 `.github/`，参见[发布指南](../doc/release.md)。
+  - 静态核对 LAYOUT-T1～T3。四份 JSON 与迁移前逐字节一致。20 个示例文件中仅两份 README 的相对链接改变。离线发布测试只替换三处清单路径。现行引用和本地文档链接已核对，`git diff --check` 退出 0。按授权未运行测试、全量门禁或发布。无失败记录，未提交，费用未知。
+
+- **`STATE-01` 固定失败记录文件** `[tier: medium | route: single | executor: main | scope: scripts/workflow,scripts/tools/cli.py,scripts/checks/check_all.sh,skills/run/references/run.md,.gitignore,examples | depends: LANG-01]`
+  - 验收用例: STATE-T1,STATE-T2,STATE-T3,STATE-T4
+  - 统一使用 `kanban/errors.json` 记录、检查和重置。旧路径不读、不迁移，其他状态路径在命令行被拒绝。现有 `tests/` 中的计数、去重、阈值、写入中断和重置用例在 Codex 原生沙箱通过。真实会话恢复未执行。
+
+- **`LANG-01` 配置优先，源码补充识别** `[tier: medium | route: single | executor: main | scope: scripts/tools/cli.py,language-packs,skills/init/SKILL.md | depends: none]`
+  - 验收用例: LANG-T1,LANG-T2,LANG-T3,LANG-T4
+  - 已实现配置优先及源码识别。Codex 原生沙箱的 `tests/` 共 85 项通过，Ruff 与 mypy 通过，最终日志为 `/private/tmp/rail-v6-recheck/results-final2.log`。完整端到端和真实会话按用户限定未运行。
+  - 用户已明确同意解除此前 Blocked。三次 npm 失败及指纹 `52f0ed44d71a` 保留在 `/private/tmp/rail-v6-check/blocked-state.json` 和 `/private/tmp/rail-v6-check/results2.log`。npm 默认 shell 的路径查找触发沙箱 EPERM，显式使用 `/bin/sh` 后通过。系统 Git 启动器的缓存权限问题通过使用开发工具 Git 解决。随后行宽和 mypy 问题已修正，最终原卡计数已重置。
+
+- **`SCRIPT-02` 更新三端安装、文档与最小流程演练** `[tier: low | route: single | executor: main | scope: doc,scripts/README.md,tests/README.md,examples,evals/README.md,record,kanban | depends: SCRIPT-01]`
+  - 验收用例: SCRIPT-T2
+  - 用户本次单独授权重装三端并做最小 demo。日常安装与隔离演练分开。基于 `5288ef2` 的未提交工作树，安装器 `bash scripts/tools/install.sh --target all` 退出 0。三个宿主各有 rail-run 和五个独立工具，已核对链接、规则、钩子和共享 CLI。未启动三个宿主的真实会话。
+  - Codex CLI 0.180.0 原生沙箱，Python 3.12.16。只读、可写两组各用独立项目、HOME 和 CODEX_HOME，网络关闭。两组均拒绝读取外部标记和越界写入，项目写入仅可写组允许。隔离组只安装临时 Codex 入口。
+  - 题面为将 hello.py 的单行输出 WAIT 修正为 OK。主 Agent 按 rail-run 说明编排命令。连续初始化两次无覆盖，交接 HI-v1 通过。提前申请 HI-02 如期返回 1，HI-01 完成后允许 HI-02。两卡都经 Todo、In Progress、Done。复验输出仅 OK 加换行，标准错误为空，退出 0。最终交接通过且无活动卡。
+  - 证据位于临时目录 `/private/tmp/owl-rail-basic.91qnEhQF/`，两组 manifest.txt 记录输入摘要，.sh、.rc 和 .log 记录命令与退出码。write/execution.log 含源码差异。仅覆盖脚本流程，未运行 pytest、全量门禁、真实会话或跨会话恢复。已有阻塞保持不变。
+
+- **`SCRIPT-01` 脚本分类、改名与中文说明** `[tier: medium | route: single | executor: main | scope: scripts,bin,hooks.json,.github,skills,tests,evals,assets,doc,AGENTS.md,README.md,README.en.md,kanban | depends: none]`
+  - 验收用例: SCRIPT-T1
+  - 主 Agent 按授权将 11 个脚本迁入 tools、workflow、checks，补充中文说明。同步 CLI、Skill、安装器、钩子、CI、发布、示例、文档和旧测试路径。本机 Claude Code 只更新该检出目录的工具前钩子命令。
+  - 与改动前的工作树静态对照，66 个测试函数及参数化配置不变，238 条断言仅涉及名称和路径替换。已核对脚本语法和文档链接。按要求未运行测试、全量门禁或真实宿主演练，未提交。既有阻塞另列。
+
+- **`OPS-04` 发布说明与仓库链接** `[tier: high | route: single | executor: main | scope: doc,scripts,README.md,README.en.md,plugin.json,.claude-plugin,kanban | depends: OPS-03]`
+  - 验收用例: P4-T1
+  - 原生沙箱检查 10 份文档的 252 个相对链接、两份工作流 YAML、发布命令语法、安装地址与插件标识。专项 109 项、完整六关 162 项通过。发布按双 PR 处理，未变更远端设置。
+
+- **`OPS-03` 补齐发布保护** `[tier: high | route: single | executor: main | scope: scripts,.github,kanban | depends: OPS-02]`
+  - 验收用例: P3-T1
+  - 原生沙箱先复现 6 处版本漂移漏检，修正后发布专项 69 项、六关 162 项通过。用离线 GitHub 记录验证中断续发、过期 SHA、冲突和重复运行，未实际发布。
+
+- **`OPS-02` 保留测试大纲并补验行为** `[tier: high | route: single | executor: main | scope: tests,doc/tests.md,kanban | depends: OPS-01]`
+  - 验收用例: P2-T1
+  - 原生沙箱中 18 个场景大纲及 79 项工作流自动测试通过核对，全量 93 项通过。真实会话按 RAIL-05 分项记录，未全部通过。
+
+- **`OPS-01` 限定测试迁移授权** `[tier: high | route: single | executor: main | scope: scripts,.github,kanban | depends: none]`
+  - 验收用例: P1-T1
+  - 原生沙箱内 14 项迁移检查和 93 项全量检查通过。以 main 的 e24a8ed 为基准，隔离样例中未授权被拦截，匹配授权后通过。未写入远端变量。
+
+- **`RAIL-04` 串联工具、文档与隔离业务回归** `[tier: high | route: single | executor: main | scope: scripts,skills,tests,doc,kanban,AGENTS.md,README.md,README.en.md,assets/readme | depends: RAIL-03]`
+  - 验收用例: M4-T1,M4-T2,M4-T3,M4-T4
+  - M4-01 [集成测试](../tests/cases/test_m4_delivery.py)跨进程复验。两次初始化保留原稿，旧版 UI-T1 复现提前成功，修复版五条通过，含原回归六条通过。测试首次移卡未处理无末尾换行，修正模拟器后复验通过。
+  - M4-02 Codex 本地发现的 Rail、加 QA、加委派、两者都有分别为 6、7、7、8 个入口。[三种执行者解析](../tests/cases/test_m4_delivery.py)通过。未向外部委派真实任务。
+  - M4-03 同一份模拟报告仅支持页面目标 1/1，实机属范围外。若还要求证明设备启动，只有 1/2，实机待验。更换版本后旧证据不可沿用。此为人工口径复核。
+  - M4-04 [暂存区对照](../tests/cases/test_m4_delivery.py)工作树通过时，导出的暂存候选仍在 UI-T1 失败。核实 [review](../tests/cases/test_m1_entry.py) 只读边界。在无远端的临时 Git 项目复验修正后的候选并比对提交树。Rail 工作树未提交或推送。
+  - 专项 78 项、六关 259 项通过，退出 0。首次门禁发现评审提示超出行宽，分行后复验通过。
+
+- **`RAIL-03` 分离认领和恢复，按执行编号记录真实失败** `[tier: high | route: single | executor: main | scope: scripts,skills,tests | depends: RAIL-02]`
+  - 验收用例: M3-T1,M3-T2,M3-T3,M3-T4,M3-T5,M3-T6
+  - 专项 67 项、六关 251 项通过，退出 0。M3-01～03 [批次](../tests/cases/test_m3_run.py)和[恢复](../tests/cases/test_m3_run.py)核对依赖、路径、在途与阻塞状态，不推断回执。共享资源由主 Agent 另查。
+  - M3-04、05 [计数和中断](../tests/cases/test_m3_run.py)、[门禁联动](../tests/cases/test_m3_run.py)验证日志去重、阈值、换工作区丢失记录和写入中断。M3-06 在 [M4 回放](../tests/cases/test_m4_delivery.py)追加第 5 秒错误、第 6 秒正确以及重置失败时下游仍等待的检查。
+
+- **`RAIL-02` 实现规划、用例与卡片的交接检查** `[tier: high | route: single | executor: main | scope: skills/owl-rail,scripts,doc/plan.md,tests | depends: RAIL-01]`
+  - 验收用例: M2-T1,M2-T2,M2-T3,M2-T4,M2-T5
+  - 专项 23 项、六关 245 项通过，退出 0。M2-04、05 [直接校验设计示例](../tests/cases/test_m2_plan.py)，覆盖漏项、重复、依赖、混版、变更与进度更新。M2-01～03 已实现阶段说明和静态约束，无 QA 会话读到内置说明后中断。澄清与 QA 对照会话因额度不足中断。
+
+- **`RAIL-01` 统一工作流入口，兼容旧版升级** `[tier: high | route: single | executor: main | scope: rules,skills,scripts,tests | depends: none]`
+  - 验收用例: M1-T1,M1-T2,M1-T3
+  - 专项 51 项、六关 233 项通过，退出 0。M1-01 [三端安装](../tests/cases/test_m1_entry.py)和[旧链接清理](../tests/cases/test_m1_entry.py)通过，保留同名外部文件与设置。Claude Code、Antigravity 只验安装。
+  - M1-02 原生 Plan 自动读取入口及规划说明，续做发现只授权保存后停止。M1-03 问答、查看进度和独立评审无认领、派发和业务写入。评审静态发现提前报成功，工具链受限。
 
 - **`AIR-10` 真实配对与整体验收** `[tier: high | route: research+single | scope: kanban/BOARD.md | depends: AIR-09]`
   - 按 AC-04 记录 6 对独立实测和评分，复核三端证据。按 AC-01 至 AC-05 复跑适用回归、六关和 rail-review，列出可重建版本、逐项结论和剩余风险。缺少实测条件须明示，禁止用模拟数据替代。
@@ -137,7 +255,7 @@
 
 - **`AIR-02` 只追问会改变方案的决定** `[tier: medium | route: single | scope: rules/AGENTS.md,docs/walkthrough.md | depends: AIR-01]`
   - 给出明确、已答、存在分歧和空仓的固定输入及预期。AC-01 P1–P4 覆盖零追问、一次只问一件、推荐及代价、答复后更新理解，保留原生审批顺序。
-  - 验收通过。补充[固定输入和 P3 答复](../bak_docs/walkthrough.md#附录--单独验证原生-plan)，保留原有 AC、拆卡、审批、委派和安全锁。AIR-03 首轮发现 P1 额外依赖 Git，回到本卡补充验收命令的前提和非仓库判据。两轮专项各 12/12 通过，插件校验与差异检查退出 0。未提交。
+  - 验收通过。补充固定输入和 P3 答复（历史版本 `git show 5288ef2:bak_docs/walkthrough.md`），保留原有 AC、拆卡、审批、委派和安全锁。AIR-03 首轮发现 P1 额外依赖 Git，回到本卡补充验收命令的前提和非仓库判据。两轮专项各 12/12 通过，插件校验与差异检查退出 0。未提交。
 
 - **`AIR-01` 让计划先说清需求和目的** `[tier: medium | route: single | scope: rules/AGENTS.md,tests/test_plan_requirements.py | depends: none]`
   - 记录改动前版本与用户文件摘要，落实首节复述、目标和边界。新增独立契约测试，核对 AC-01 P1、P4 与规则预算。不注册新 Skill，不改安装器、旧测试或 M5。
@@ -245,7 +363,7 @@
 
 - **`DLG-03` 校验执行者字段并覆盖混合批次** `[tier: medium | route: single | scope: scripts/route_check.py,tests/test_rail_delegate.py | depends: DLG-01]`
   - 在原校验器中处理可选 executor。新增独立测试文件，不修改旧测试。校验器不探测宿主、不读取个人路由配置、不执行派发。
-  - AC 场景 09、10。运行 `uv run pytest -q tests/test_dispatch.py tests/test_rail_delegate.py` 和 `python3 scripts/route_check.py --json`，均返回 0，扫描结果 ok 为 true。验证旧卡和旧 JSON 兼容，非法、空白、重复值会被拒绝，混合批次仍校验依赖及路径冲突。
+  - AC 场景 09、10。当时分别运行调度和委派用例及 `python3 scripts/route_check.py --json`，均返回 0，扫描结果 ok 为 true。验证旧卡和旧 JSON 兼容，非法、空白、重复值会被拒绝，混合批次仍校验依赖及路径冲突。
   - 验证记录　场景 09、10 通过。旧实现的预期红灯为 10 失败、2 通过。修改后新增 12 项与原派发 10 项全部通过。结构扫描、Ruff 和 mypy 通过。
 
 - **`DLG-04` 演练正常分工与一次授权** `[tier: medium | route: single | scope: docs/rule-scenarios.md | depends: DLG-02,DLG-03]`

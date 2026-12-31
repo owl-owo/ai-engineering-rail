@@ -14,7 +14,7 @@ Plan 从这个差别开始。主 Agent 先弄清用户的实际场景，再用�
 
 ### 1.1 一次完整的 Plan 是怎样进行的
 
-用户进入原生 `/plan`，主 Agent 通过统一入口 `owl-rail` 进入 Plan 阶段。先从用户遇到的一件具体事情聊起。是谁在什么情况下做了什么？实际发生了什么？希望看到什么结果？**主 Agent 根据每次回答继续追问，直到双方能用同一个场景说清怎样才算做对。** 通常 3～5 轮就能把关键问题问清楚。
+用户进入原生 `/plan`，主 Agent 通过统一入口 `rail-run` 进入 Plan 阶段。先从用户遇到的一件具体事情聊起。是谁在什么情况下做了什么？实际发生了什么？希望看到什么结果？**主 Agent 根据每次回答继续追问，直到双方能用同一个场景说清怎样才算做对。** 通常 3～5 轮就能把关键问题问清楚。
 
 主 Agent 把理解写成初步计划，再对照用户原话设计测试用例。比如，用户说「5 秒没收到反馈就报失败」，那第 6 秒收到运行反馈时，操作员应该看到什么？这样的反例能暴露双方还没说清的地方。主 Agent 带着反例继续问，听完答复，同时修订计划和用例。
 
@@ -26,7 +26,7 @@ Plan 从这个差别开始。主 Agent 先弄清用户的实际场景，再用�
 
 ### 1.2 从统一入口到计划交接
 
-按[目标架构](workflow.md#layout)，`rules/AGENTS.md` 引导主 Agent 找到 `skills/owl-rail/SKILL.md`。识别出用户正在规划新任务后，主 Agent 读取 `references/plan.md`。下文的 `references/` 都相对于这个 Skill 目录。
+按[目标架构](workflow.md#layout)，`rules/AGENTS.md` 引导主 Agent 找到 `skills/run/SKILL.md`。识别出用户正在规划新任务后，主 Agent 读取 `references/plan.md`。下文的 `references/` 都相对于这个 Skill 目录。
 
 ```mermaid
 flowchart TD
@@ -62,7 +62,7 @@ flowchart TD
 
 3～5 轮包括设计用例时的补问。用户已经说清楚的内容不重复问。若仍有一项分歧会改变通过与否，即使问过五轮，也要指出它会影响哪条验收标准。
 
-以下用[设备启动场景](../record/README.md)说明。对话、接口和项目环境均为示例。
+以下用设备启动场景说明。对话、接口和项目环境均为示例。
 
 > **用户**　点启动后，设备要真的动起来。
 >
@@ -214,6 +214,8 @@ flowchart TD
 
 获准后写入三份文件，沿着业务标准编号、用例编号和卡号核对关联。每份文件只维护自己的内容。若方案和测试设计已保存、看板写入失败，报告实际写入情况，保留现场，补齐获准差异后再交接。不能拿新计划配旧看板开工。
 
+新一轮或跨文件验收约定变化时，三份文件使用同一个新的 `rail-plan` 编号。只更新进度时保留编号。用例表每行首列以 `UI-T1` 这样的编号开头，末列列出 AC。卡片的「验收用例」行逐一列出编号。运行 `python3 "$RAIL_ROOT/scripts/workflow/check_plan.py"` 检查编号、覆盖和依赖。脚本不能替人判断授权或用例质量。
+
 | 后来发生什么 | 如何处理 |
 | --- | --- |
 | 只更新进度或记录阻塞 | 只更新 `BOARD.md` 中的原卡。保留卡号、分工和交接，记录证据位置。必须暂停时移入 Blocked，失败次数只由熔断器维护 |
@@ -235,6 +237,7 @@ flowchart TD
 
 ```markdown
 # 启动页面误报修正
+<!-- rail-plan: UI-v1 -->
 
 ## 我理解的需求
 页面收到指令受理回执就显示成功，操作员以为设备已经启动。
@@ -271,6 +274,7 @@ flowchart TD
 
 ```markdown
 # 启动页面提示的验收用例
+<!-- rail-plan: UI-v1 -->
 
 防止操作员把指令受理误认为设备已运行，或把等待超时误认为设备启动失败。
 每条用例独立模拟一次启动。上次指令为 A，本次为 B。收到 B 的受理回执时记为第 0 秒。
@@ -296,15 +300,19 @@ flowchart TD
 
 ```markdown
 # 启动页面任务看板
+<!-- rail-plan: UI-v1 -->
 
 ## Todo
 
 - **`UI-01` 复现页面提前报成功** `[tier: low | route: single | executor: main | scope: src/start/status.ts | depends: none]`
+  - 验收用例: UI-T1
   - 只读复现 UI-T1，交回旧版基线和事件时序，关联 A1。未复现时先查明原因。
 - **`UI-02` 修正等待、超时和反馈处理** `[tier: medium | route: single | executor: owl-delegate | scope: src/start/,src/feedback/,src/messages/zh.ts | depends: UI-01]`
+  - 验收用例: UI-T1,UI-T2,UI-T3,UI-T4,UI-T5
   - 仅向项目已批准的 medium 档候选共享本卡目标、A1～A3，限读写 src/start/status.ts、src/feedback/match.ts 和 src/messages/zh.ts。
   - 主 Agent 在本地核对实际差异并验证 UI-T1～UI-T5，关联 A1～A3。不得修改测试或操作实机。
 - **`UI-03` 新增并验证页面回归测试** `[tier: medium | route: single | executor: main | scope: src/start.test.ts | depends: UI-02]`
+  - 验收用例: UI-T1,UI-T2,UI-T3,UI-T4,UI-T5
   - 只新增 src/start.test.ts，保留旧测试。按 TEST.md 完成两版对照与完整回归，关联 UI-T1～UI-T5。
   - 主 Agent 汇报 A1～A3 的证据与未验项，进入页面里程碑人工检查点。
 
@@ -355,7 +363,7 @@ device-app/
 
 ### 4.2 主 Agent 在什么时候读哪些文件
 
-`owl-rail` 是工作流唯一的公开 Skill。它的 `SKILL.md` 说明如何识别新任务、接续已有任务，以及何时加载各阶段说明。下表列出目标设计中与规划交接有关的文件。完整目录见[工作流目录设计](workflow.md#layout)。
+`rail-run` 是工作流唯一的公开 Skill。它的 `SKILL.md` 说明如何识别新任务、接续已有任务，以及何时加载各阶段说明。下表列出目标设计中与规划交接有关的文件。完整目录见[工作流目录设计](workflow.md#layout)。
 
 | 主 Agent 正在做什么 | 按需读取 | 交给下一步的内容 |
 | --- | --- | --- |
@@ -366,9 +374,9 @@ device-app/
 
 ### 4.3 宿主和业务项目各自决定什么
 
-宿主管理原生 `/plan` 的交互和写入权限。全局规则负责引导进入 `owl-rail`，同时保留规划之外也适用的旧测试保护、失败熔断和危险操作限制。项目专项审批和验收命令由业务项目的 `AGENTS.md` 定义。
+宿主管理原生 `/plan` 的交互和写入权限。全局规则负责引导进入 `rail-run`，同时保留规划之外也适用的旧测试保护、失败熔断和危险操作限制。项目专项审批和验收命令由业务项目的 `AGENTS.md` 定义。
 
-各宿主能否按预期加载统一入口仍需验证。未自动加载时，可以在原生 Plan 中显式点名 `owl-rail`。入口不可用时，说明缺口，仍可用宿主原生能力提供方案。普通问答、只读查看计划和发现已有看板都不会启动开发。
+各宿主能否按预期加载统一入口仍需验证。未自动加载时，可以在原生 Plan 中显式点名 `rail-run`。入口不可用时，说明缺口，仍可用宿主原生能力提供方案。普通问答、只读查看计划和发现已有看板都不会启动开发。
 
 首次接入业务项目时，可在授权范围内用 [rail-init](../skills/init/SKILL.md) 补齐项目规则、初始看板与检查入口。它不会预先生成获批的方案或用例。已有项目进入原生 Plan 无需重复初始化。
 
@@ -379,10 +387,10 @@ device-app/
 以 UI-02 为例，等 UI-01 验收完成后，主 Agent 在业务项目根目录执行下列检查。`RAIL_ROOT` 指向 Rail 插件根目录。
 
 ```sh
-python3 "$RAIL_ROOT/scripts/route_check.py" --cards UI-02
+python3 "$RAIL_ROOT/scripts/workflow/check_tasks.py" --cards UI-02
 ```
 
-[校验器](../scripts/route_check.py)检查本批卡片状态、前置依赖和路径冲突，不负责选模型、派单或改看板。并行时须传入完整批次，包括主 Agent 的卡。省略 `--cards` 只做结构扫描，不能证明整个计划没有依赖环。校验失败就暂停本批，修正后重验。校验通过后还要核对共享资源和[恢复条件](workflow.md#exceptions)。只有 Todo 卡可以新认领，确认移入 In Progress 后再派发。
+[校验器](../scripts/workflow/check_tasks.py)检查本批卡片状态、前置依赖和路径冲突，不负责选模型、派单或改看板。并行时须传入完整批次，包括主 Agent 的卡。省略 `--cards` 只做结构扫描，不能证明整个计划没有依赖环。校验失败就暂停本批，修正后重验。校验通过后还要核对共享资源和[恢复条件](workflow.md#exceptions)。只有 Todo 卡可以新认领，确认移入 In Progress 后再派发。
 
 ### 4.5 外部能力与内置能力
 

@@ -39,9 +39,14 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y cmake clang-format clang-tidy
-          npm ci --prefix examples/ts-smoke-demo
+          npm ci --prefix tests/env/demo_project/typescript
       - name: Run deterministic gate check
         env:
           # For a PR, HEAD is GitHub's test merge into the target branch.
           RAIL_GUARD_BASE: ${{ inputs.base || github.event.pull_request.base.sha }}
-        run: bash scripts/gate_check.sh
+          # Only a main PR or its checked push can use the maintainer's exact migration.
+          RAIL_TEST_MIGRATION: >-
+            ${{ ((github.event_name == 'pull_request' && github.base_ref == 'main') ||
+                 (github.event_name == 'push' && github.ref == 'refs/heads/main' && inputs.ref == github.sha))
+                && vars.RAIL_TEST_MIGRATION || '' }}
+        run: bash scripts/checks/check_all.sh

@@ -1,76 +1,65 @@
 [简体中文](README.md)
 
-![ai-engineering-rail](assets/readme/hero-en.svg)
+![owl-rail: organize work from request to delivery with a plan, tests and a board](assets/readme/hero-en.svg)
 
-# ai-engineering-rail 0.2.1 <!-- x-release-please-version -->
+# owl-rail 0.2.1 <!-- x-release-please-version -->
 
-Six engineering skills for Antigravity, Claude Code and Codex CLI. The plan assigns work to the main agent, a native subagent or the optional owl-delegate skill. Rail checks project changes and dispatch constraints locally. Runtime scripts use the Python standard library. Projects supply their own build and test tools.
+An engineering workflow for Antigravity, Claude Code and Codex CLI: turn a request into a plan and acceptance cases, work through task cards, then review and deliver. The main agent can work independently or, where supported, use a native subagent or the separately installed [owl-delegate](https://github.com/owl-owo/owl-delegate).
 
-The [acceptance scenarios](bak_docs/rule-scenarios.md) cover task handoffs, independent test design, review coverage, per-commit verification and changes to the rules. Other guides in Chinese cover [architecture and Skill handoffs](bak_docs/README.md), [script behavior and troubleshooting](scripts/README.md), and [a hands-on walkthrough in a temporary project](bak_docs/walkthrough.md).
+Three files connect the work: **PLAN.md** records the approach, **TEST.md** holds acceptance cases, and **BOARD.md** tracks tasks and their status. Save the plan after review and carry out development within the user's authorization. See the [workflow and handoff guide](doc/workflow.md) (Chinese).
 
-The [proposed design](doc/README.md) covers the full workflow, planning and Skill evaluation.
+## Install
 
-## Install and uninstall
+Install this branch's workflow from a source checkout:
 
-[Latest release](https://github.com/owl-owo/ai-engineering-rail/releases/latest) · [First release notes](bak_docs/releases/v0.1.md) · [Release guide for maintainers](bak_docs/release.md) (Chinese)
+```sh
+git clone https://github.com/owl-owo/owl-rail.git
+cd owl-rail
+bash scripts/tools/install.sh
+export PATH="$HOME/.local/bin:$PATH"
+```
 
-The installer sets up all three hosts by default. Append `--target antigravity`, `--target claude-code` or `--target codex` to install for a single host. Keep the checkout in place because the CLI and skills link to it.
+The installer sets up all three hosts by default. To select one, append `--target codex`, `--target claude-code` or `--target antigravity` to the install command. Keep the checkout: the CLI and skills link to it. After upgrading owl-rail, rerun the installer and start a new session. If you installed the plugin under its former name, uninstall it with that version first. The current installer leaves those links and rules untouched.
 
-The first release (0.1.0, tagged `v0.1`) predates the three executor options. To use them, install a release or checkout that includes the feature. Existing Codex installations need a rules refresh and a new session.
+The [latest release](https://github.com/owl-owo/owl-rail/releases/latest) may not include this branch's changes. To install the published version, clone the tag below and follow the installation instructions in that checkout. Older versions may use a different script path.
 
 ```sh
 tag=v0.2.1  # x-release-please-version
 [ "$tag" = v0.1.0 ] && tag=v0.1
-git clone --branch "$tag" --depth 1 https://github.com/owl-owo/ai-engineering-rail.git
-cd ai-engineering-rail
-export RAIL_ROOT="$PWD"
-bash scripts/install.sh
-export PATH="$HOME/.local/bin:$PATH"
-rail --help
-# To uninstall, run bash scripts/install.sh --uninstall
+git clone --branch "$tag" --depth 1 https://github.com/owl-owo/owl-rail.git
 ```
 
-All three hosts use the [same engineering rules](rules/AGENTS.md). Antigravity reads them from the enabled plugin. The installer refreshes a managed block in Codex's global AGENTS.md. For Claude Code, it links the rules at `~/.claude/rules/ai-engineering-rail.md`, links six skills and registers a PreToolUse hook.
+To uninstall, run `bash scripts/tools/install.sh --uninstall` from the checkout. See the [installation guide](scripts/README.md) (Chinese).
 
-To verify Claude Code rules, start a new session and check Memory files in `/context all`. The installer preserves personal CLAUDE.md files and stops if another file or link occupies the rule path. See [installation, verification and removal](scripts/README.md#claude-rules).
+## Get started
 
-![Workflow](assets/readme/workflow-en.svg)
-
-## Workflow
-
-Native `/plan` starts with the user's scenario, checks project facts as needed and clarifies decisions that affect scope or acceptance. Rerun the installer and start a new session after upgrading.
-
-1. **rail-init** runs `rail init` in the project. Keep existing project files. Use `--lang cpp,py,ts` or a subset to select packs.
-2. **rail-run** works from the approved PLAN.md and BOARD.md. From the project root use `python3 "$RAIL_ROOT/scripts/route_check.py" --cards TASK-01`, with RAIL_ROOT set to the plugin checkout. Without --cards the script only checks structure. Parallel batches require 2–3 independent cards. Stop after three consecutive matching failures or eight failures overall.
-3. [rail-fix-bug](skills/fix-bug/SKILL.md) checks defect evidence, repairs only authorized defects and verifies regressions. A failed card retains its original scope, ID and failure count.
-4. **rail-review** runs local checks and prepares review material for the host. Default scope includes staged and unstaged tracked changes separately. `--staged` narrows the diff while checks still run on the working tree. Untracked names, binaries and diffs over 24,000 characters require follow-up. An incomplete bundle exits 2. Tool failures also propagate. Exit 0 does not certify semantic review.
-5. **rail-commit** checks the actual index, isolates authorized changes and preserves unrelated work.
-6. **rail-prune** audits instructions and compares isolated task replays. See the [M5 evaluation plan](bak_docs/M5-evaluation.md).
-
-## Assign work
-
-Break down the work first, then choose among the capabilities in the current session. Existing cards need no edits.
-
-```markdown
-- **`CSV-01` Define the export API** `[tier: medium | route: single | scope: api.md | depends: none]`
-- **`CSV-02` Check callers** `[tier: low | route: single | executor: native | scope: export.py | depends: CSV-01]`
-- **`CSV-03` Escape CSV fields** `[tier: medium | route: single | executor: owl-delegate | scope: escape.py | depends: CSV-02]`
-```
-
-Omit `executor` for the main agent (`main`). Use `native` for a host subagent. Only the third card calls the separately installed [owl-delegate](https://github.com/owl-owo/owl-delegate) skill. Without it, native subagents remain available where supported. Without either option, the main agent can work sequentially.
-
-Approve assignments, recipients, files and read/write permissions once per plan. Ask again only for changes outside that scope. If ordinary delegated work could not start and nothing was written, the main agent takes over and records why. On execution errors, timeouts or partial writes, pause and notify the user. The main agent verifies the result before marking the card Done. See [handoff rules](skills/run/SKILL.md) and [CSV scenarios](bak_docs/rule-scenarios.md).
-
-## Verify
-
-Install Python 3.12, uv, Node 24, npm, a C++20 compiler, CMake, CTest, clang-format and clang-tidy. Run from the plugin root.
+Initialize Rail in your project's root directory:
 
 ```sh
-uv sync --frozen
-npm ci --prefix examples/ts-smoke-demo
-bash scripts/gate_check.sh
+rail init
 ```
 
-Use `rail format` to check formatting or add `--write` to apply it. Run `rail check` in a project. Review skipped checks separately. A local .rail-unlock or ALLOW_TEST_MODIFY=1 suppresses test protection. Verify in a clean, locked checkout.
+Then describe a task in your host, for example:
 
-See the [language pack interface](language-packs/README.md), [C++ queue](examples/cpp-smoke-demo/) and [TypeScript state machine](examples/ts-smoke-demo/).
+- “Make a plan and acceptance cases for this feature.”
+- “Fix the report date, changing only the report module.”
+- “Review the current changes against the requirements and tests.”
+
+Use native Plan to discuss the approach; after approval, save the three handoff files and start work when authorized. When resuming, inspect the existing task state and results first. Initialization preserves existing project files and detects languages from configuration, then from source files when no configuration matches. If detection misses a language, see the [setup guide](skills/init/SKILL.md) (Chinese). Failure counts are stored in `kanban/errors.json`; old state files are neither read nor migrated.
+
+## Six entry points
+
+| Entry point | What it does |
+| --- | --- |
+| [rail-init](skills/init/SKILL.md) | Set up Rail while preserving existing project rules and checks. |
+| [rail-run](skills/run/SKILL.md) | Plan, save an approved approach, and start or resume tasks. |
+| [rail-fix-bug](skills/fix-bug/SKILL.md) | Reproduce a defect, trace its cause and verify the fix. |
+| [rail-review](skills/review/SKILL.md) | Collect local checks and change material for review. |
+| [rail-commit](skills/commit/SKILL.md) | Check the index and create authorized atomic commits. |
+| [rail-prune](skills/prune/SKILL.md) | Audit rules and skills and evaluate what to keep. |
+
+Runtime Python scripts use the standard library; projects supply their own build and test tools. Rail provides [language packs](language-packs/README.md) for C++, Python and TypeScript.
+
+## Learn more
+
+[Design and documentation](doc/README.md) · [Plan and handoff files](doc/plan.md) · [Acceptance scenarios](tests/README.md) · [Script guide](scripts/README.md) (Chinese)
