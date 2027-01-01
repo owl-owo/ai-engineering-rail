@@ -7,7 +7,8 @@
 | `plugin.json` & `hooks.json` | Antigravity 插件清单与根级钩子 | **Antigravity 特有**；`hooks.json` 须在根目录 |
 | `.claude-plugin/plugin.json` | Claude Code 插件清单 | **Claude Code 特有** |
 | `rules/AGENTS.md` | 全局常驻契约（rail-run 入口与安全红线） | **三端通用**；严控 ≤40 行 |
-| `skills/*/SKILL.md` | `rail-run` 统一入口与五个独立工具 | **三端通用**；须含合法 YAML frontmatter |
+| `skills/*/SKILL.md` | `rail-run` 统一入口与五个独立工具（[规范](skills/RULES.md)） | **三端通用**；运行时优先纯英文，须含合法 YAML frontmatter |
+| `doc/skills/` | Skill 编写规则与各 Skill 的人类阅读中文入口及译本 | 不进入插件运行时；禁命名为 `SKILL.md`、运行时禁引用 |
 | `language-packs/{cpp,py,ts}/` | 独立检查脚本、风险清单、语言模板 | 不注册顶层 Skill |
 | `scripts/` | [脚本手册](scripts/README.md) · `tools/` 安装与交付 · `workflow/` 任务执行 · `checks/` 护栏与验收 | **三端通用**；仅用标准库且须过 `mypy --strict` |
 | `.github/` | [持续集成](.github/workflows/ci.yml)与[自动发布](.github/workflows/release.yml) | [发布指南](doc/release.md) |

@@ -25,6 +25,7 @@ from pathlib import Path
 
 SKILL_NAME_RE = re.compile(r"^[a-z0-9]+(?:-[a-z0-9]+)*$")
 REL_LINK_RE = re.compile(r"\[[^\]]+\]\((\./[^)#]+)\)")
+ANY_REL_LINK_RE = re.compile(r"\[[^\]]+\]\((\.\.?/[^)#]+)\)")
 MAX_RULES_LINES = 40
 MAX_RULES_BYTES = 24_000
 
@@ -173,6 +174,28 @@ def validate_plugin(plugin_dir: Path) -> list[str]:
                 target = (sf.parent / match.group(1)).resolve()
                 if not target.exists():
                     errors.append(f"{rel}: 相对路径链接不存在 -> {match.group(1)}")
+
+        doc_skills_dir = plugin_dir / "doc" / "skills"
+        doc_skills_resolved = doc_skills_dir.resolve()
+        for sf in skill_files:
+            for skill_md in sorted(sf.parent.rglob("*.md")):
+                md_rel = str(skill_md.relative_to(plugin_dir))
+                for match in ANY_REL_LINK_RE.finditer(skill_md.read_text(encoding="utf-8")):
+                    target = (skill_md.parent / match.group(1)).resolve()
+                    if target == doc_skills_resolved or doc_skills_resolved in target.parents:
+                        errors.append(
+                            f"{md_rel}: Skill 运行时禁止链接到中文译本 -> {match.group(1)}"
+                        )
+
+        if doc_skills_dir.is_dir():
+            for doc_md in sorted(doc_skills_dir.rglob("*.md")):
+                doc_rel = str(doc_md.relative_to(plugin_dir))
+                if doc_md.name == "SKILL.md":
+                    errors.append(f"{doc_rel}: 中文译本不能命名为 SKILL.md，避免被误识别为 Skill")
+                for match in ANY_REL_LINK_RE.finditer(doc_md.read_text(encoding="utf-8")):
+                    target = (doc_md.parent / match.group(1)).resolve()
+                    if not target.exists():
+                        errors.append(f"{doc_rel}: 相对路径链接不存在 -> {match.group(1)}")
 
         workflow = skills_dir / "run"
         for stage in (
