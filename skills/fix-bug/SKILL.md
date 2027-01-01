@@ -1,40 +1,90 @@
 ---
 name: rail-fix-bug
-description: "诊断并修复已获授权的缺陷，包括错误结果、偶发失败和回归。Reproduce the failure, trace its cause, check related paths and verify the fix. 仅咨询、评审或要求解释时只分析。"
+description: >-
+  Diagnose and fix authorized code defects, regressions, flaky tests, and
+  delegated task failures handed off with failure logs and allowed file scope.
+  Use when debugging broken behavior, unexpected errors, test failures,
+  performance regressions, or repairing a confirmed bug delegated by an
+  upstream caller. Do not use for code review, feature planning, or pure
+  refactoring without a defect; when asked only to explain or investigate,
+  stop after read-only diagnosis without editing code.
 ---
 
-# 修复缺陷
+# rail-fix-bug: Root-Cause Code Defect Fixing
 
-先确定触发条件、预期、实际结果和允许改动的范围。遵守项目约束，保留用户已有修改。只要求解释或调查时，到诊断结论为止。预期有冲突时，先用一个具体例子确认正确行为。
+Build a minimal feedback loop that reliably catches the target symptom, then apply the smallest fix where the bad state first originates. Guessing patches without reproduction and a verified causal chain only masks the fault and invites regressions. Always reply in the user's language while keeping commands, paths, and identifiers exact.
 
-**原因和改法都明确的小修**，如已确认的文案笔误，核对原文后直接修改，运行相关快测，简短说明结果。
+## Scope & Triage
 
-## 1. 固定复现方式
+| Mode | Trigger Condition | Execution Path | Default Stop Point |
+| :--- | :--- | :--- | :--- |
+| **Quick Fix** | Cause and exact edit are already clear (e.g., confirmed typo) | Verify text -> edit -> run fast targeted test | 2-3 sentence summary |
+| **Standard Fix** | Unknown error, wrong output, edge failure, flake, or regression | Run Steps 1-4 below | Report in Delivery Format |
+| **Delegated Fix** | Caller supplies repro steps, logs, diff, allowed paths, and checks | **Reproduce first**, stay strictly in scope, run Steps 1-4 | Return evidence to caller |
+| **Read-Only Diagnosis** | Asked only to explain, advise, or investigate without edit authority | Run Steps 1-2 only (no business code edits) | Stop after root-cause report |
 
-优先复用现有失败测试或原始日志，补齐版本、输入、环境与观察时刻。缺少覆盖时，增加一个能稳定检出缺陷的最小回归。无法自动化时，记录可重复的命令或操作步骤与判断标准。
+## Core Guardrails
 
-先在修复前验证现象，确认失败确实来自目标缺陷。缺少依赖、权限或样本时先说明缺口。如果仍无法复现，列出已查事实、尚未证实的推测和下一步需要的证据，不宣称已经修复。
+- **Reproduce yourself with before/after evidence**: Even when an upstream caller provides logs, reproduce the failure locally before editing, then rerun the exact same command after fixing. If reproduction fails, report checked facts, unverified hypotheses, and missing evidence — never claim fixed.
+- **Fix at the source; reject fake fixes**: Repair where corrupted data or invalid state is first created. Never mask causes with shallow null guards, swallowed exceptions, arbitrary timeouts/retries, or widened types.
+- **Protect existing tests and user edits**: Preserve existing assertions. Never weaken assertions or inject `skip`, `only`, or `xfail`; modifying old tests requires explicit human approval. When expectations conflict, confirm intended behavior with a concrete example first, and preserve unrelated user changes.
+- **Respect scope and delegation boundaries**: Edit only authorized paths. If the root cause lies outside allowed scope, stop editing immediately and report the exact location and impact. Never spawn recursive dispatches, expand scope, alter long-term rules, or auto-commit/push without authorization.
+- **Zero debug residue and redacted output**: Prefix every temporary probe log with a unique tag (e.g., `[DEBUG-a4f2]`), grep-remove all probes and scratch scripts before delivery, and redact secrets, tokens, or auth headers from shown outputs.
 
-## 2. 找到最早偏离预期的位置
+## Workflow
 
-诊断期间保持业务行为不变。每次只改变一个条件，选择能排除一种解释的实验。
+### 1. Build a Minimal Feedback Loop
 
-| 现象 | 优先检查 |
-| --- | --- |
-| 升级后才出错 | 用相同输入比较正常版与异常版的差异。在隔离副本中缩小变更范围 |
-| 输出错误或边界异常 | 从错误结果逆向追踪输入、转换和状态变化，找出首次产生错误值的代码位置 |
-| 偶发失败或多处同时报错 | 先按日志归类，比较执行顺序、共享状态、时钟和环境，保留能重放的事件序列 |
+1. Reuse an existing failing test, raw failure log, or caller-supplied repro command; if coverage is missing, add a minimal regression that reliably fails on the target symptom (red-capable). When automation is infeasible, record repeatable steps and pass/fail criteria.
+2. Shrink inputs and steps until every remaining piece is load-bearing; for flaky bugs, stabilize environment variables or amplify the reproduction rate first.
+3. Run the repro command independently before touching production code and capture the failing output:
+   ```bash
+   <repro-command>
+   ```
+4. If required dependencies, permissions, or samples are missing, report the gap and stop rather than guessing.
 
-用触发条件、关键代码位置和可观察结果解释因果关系，也要说明正常对照为什么没有出错。连续排查无进展时，停下核对各次猜测共有的前提，先找证据再改动。
+### 2. Locate the Earliest Deviation
 
-## 3. 修正根因并核查同类路径
+1. Keep business behavior unchanged during diagnosis. For non-trivial bugs, list 2-3 falsifiable hypotheses ("if X is the cause, changing Y will produce Z") and test one variable at a time.
+2. Choose the entry angle by symptom (for complex cases, read [advanced root-cause methods](./references/root-cause-methods.md)):
 
-在引入错误的位置做最小修改。不要用吞异常、延长超时、增加重试或为单个样本写特判来掩盖原因。搜索同一接口的调用方、重复逻辑和相邻边界，逐一确认是否受影响。只修复授权范围内的同源缺陷，其余列出位置和影响。
+| Symptom | Primary Entry Angle |
+| :--- | :--- |
+| Regression after upgrade or change | Compare working vs. failing versions on identical input; in Git repos, bisect in an isolated worktree |
+| Wrong output or boundary error | Trace data and state backward from the failure to the first site producing the bad value |
+| Flaky, batch failures, or slowdown | Cluster by error fingerprint or profile stage timings; isolate shared causes or waste first |
 
-保留原有断言。修改旧测试需要人工明确授权，禁止放宽预期或跳过失败用例。需要变更外部行为、数据格式或执行高风险操作时，先核对授权和回退条件。
+3. Root cause is confirmed only when you have both: (a) a complete causal chain (`trigger -> path:line -> observed failure`) and (b) an explanation for why the working control case does not fail.
 
-## 4. 验证并交付
+### 3. Minimal In-Scope Fix & Sibling Sweep
 
-- 用同一输入和判断标准复跑原失败步骤，核对关键中间状态，再跑相关回归和项目要求的检查。必要时在隔离副本中对照旧版，确认新增回归能检出原缺陷。
-- 清理本次添加的临时日志，复查实际差异。报告根因与位置、改动范围、同类路径、修复前后结果、验证命令及未验风险。偶发故障说明验证次数和条件。
-- 重复出现的问题可提出自动检查建议。未经授权不改长期规则、不提交、不推送。
+1. Make the smallest edit at the origin of the defect without bundled refactoring. Before changing external behavior, data formats, or high-risk paths, verify authorization and rollback terms.
+2. Place any new regression test at a **correct seam** that exercises the real defect pattern. If architecture lacks a sound seam, report that gap explicitly instead of writing a misleading shallow test.
+3. Ask why the mistake occurred. If it stems from a misuse-prone API or duplicated logic, search the codebase by **root-cause pattern** (not error text) for sibling sites. Fix only authorized matches; list out-of-scope hits with location and impact.
+
+### 4. Independent Verification & Cleanup
+
+1. Rerun the exact Step 1 command with the same input and criteria, verify key intermediate state, and run relevant regressions plus required project checks. Against an isolated baseline when needed, confirm new regressions catch the original bug. For flakes, report run count and conditions.
+2. Remove all `[DEBUG-...]` logs and temporary scripts. Inspect final edits (using `git diff` when in a Git repo) to ensure zero stray changes or untouched user work loss.
+
+## Delivery Format
+
+Use this structure (write `unknown` or `not run` for missing items; never fabricate results):
+
+```markdown
+**Conclusion & Root Cause**: <one-line verdict + `path:line`>
+**Causal Chain**: <trigger -> state transition -> symptom; why control case succeeds>
+**Changes Made**: <modified files and minimal change summary>
+**Sibling Sweep**: <isolated case / matches found by root-cause pattern and disposition>
+**Verification Evidence**: <before-fix failure, after-fix pass, commands, exit codes, and scope>
+**Unverified & Suggestions**: <missing env, out-of-scope risks, or prevention check ideas; `none` if clear>
+```
+
+## Stop-Loss & Handoff
+
+- **Mandatory stop-loss**: After 2 consecutive refuted hypotheses or 2-3 failed fix attempts on the same issue, stop editing immediately. State the shared hidden assumption in one sentence and design a single observation to falsify it. If each fix triggers a new failure elsewhere, stop patching and escalate the underlying architecture/design concern to the user or caller.
+- **Boundary handoff**: When the root cause sits outside allowed scope, needs cross-module design tradeoffs, or warrants a new automated guard, report locations and recommendations to the user or caller without editing unauthorized files.
+
+## Resources
+
+- [references/root-cause-methods.md](./references/root-cause-methods.md): Read on demand during Step 2 for isolated `git bisect`, multi-layer boundary tracing, flaky test amplification, batch failure clustering, or performance profiling.
