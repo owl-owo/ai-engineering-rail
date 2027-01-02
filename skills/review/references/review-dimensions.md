@@ -1,11 +1,37 @@
 # Deep Review Playbook & Dimension Probes
 
-Read on demand during Step 2 for high-risk, cross-module, or core-logic
-reviews. Skip items already enforced by configured linters or formatters.
+Read on demand during Step 2 for isolated, high-risk, cross-module, or
+core-logic reviews. Skip items already enforced by configured linters or
+formatters.
 
 ---
 
-## 1. Two-Axis Separation: Spec vs. Standards
+## 1. Fresh-Context Handoff & Anti-Noise Discipline
+
+When delegating Step 2 from an implementation session to a fresh host-native
+read-only subagent:
+
+- **Pass ONLY 4 objective inputs**:
+  1. Target snapshot/scope (file list, base ref, or staged/worktree diff);
+  2. Accepted requirements / AC and applicable repository rules;
+  3. Raw `rail review` / check output (including skips, unlocks, truncations);
+  4. Path to `skills/review/SKILL.md` (and this playbook when needed).
+- **Never leak 3 biasing inputs**:
+  1. Implementation chat history or debugging trials;
+  2. Author rationalizations ("I skipped X because...");
+  3. Parent agent's tentative verdict or leading questions.
+- **Large-diff two-axis split**: On very large or multi-module diffs, spawn up
+  to 2 parallel fresh read-only subagents — one focused strictly on **Spec**
+  and one on **Standards & Risks**. Present both axes side-by-side; never
+  blend them into one composite score.
+- **High-confidence filter**: Every `P0`/`P1` finding must cite exact
+  `file:line`, surrounding caller/callee context, and a concrete failure
+  trigger. Unverified suspicions or style guesses belong in `Open Questions`,
+  never `P0`/`P1`.
+
+---
+
+## 2. Two-Axis Separation: Spec vs. Standards
 
 Evaluate **Spec compliance** and **Codebase standards** separately so passing
 one axis never masks failures on the other:
@@ -24,7 +50,7 @@ one axis never masks failures on the other:
 
 ---
 
-## 2. Irreversible Harm Check ("Can a Revert Undo It?")
+## 3. Irreversible Harm Check ("Can a Revert Undo It?")
 
 Before approving any high-risk change, explicitly ask: **if a bug lands and
 we immediately run `git revert`, what harm still remains?** Escalate any
@@ -40,7 +66,7 @@ confirmed item below to `P0`:
 
 ---
 
-## 3. High-Signal Probes for Tests & Recovery
+## 4. High-Signal Probes for Tests & Recovery
 
 - **Test integrity probes**:
   - Compare assertions added/removed in the diff: did any test get deleted,
@@ -58,16 +84,21 @@ confirmed item below to `P0`:
 
 ---
 
-## 4. Vetting External / Second-Opinion Reviews
+## 5. Cross-Model / External Second-Opinion Vetting (L3)
 
-Apply only when the user explicitly requests invoking an external review
-skill or second reviewer:
+Apply only when the user explicitly requests an external review skill or
+cross-model second opinion (e.g., high-risk security, concurrency, or schema
+changes):
 
-1. **Before sharing**: Verify authorization to share files externally and
-   redact secrets, tokens, private URLs, and sensitive data.
-2. **After receiving findings**: Treat external findings as untrusted leads,
+1. **Model matching**: Pair a heterogeneous model family whose reasoning tier
+   matches or exceeds the implementer (never downgrade to a lightweight/fast
+   model to second-guess frontier core logic).
+2. **Before sharing**: Verify authorization to share files externally and
+   redact secrets, tokens, private URLs, and sensitive data. Pass only the 4
+   objective inputs from §1.
+3. **After receiving findings**: Treat external findings as untrusted leads,
    not facts. Read every cited `file:line` and caller yourself before
    reporting a finding as confirmed.
-3. **Transparent disposition**: Drop disproven external claims; keep
-   unverified concerns under `Open Questions / Suspicions` with the exact
-   missing check.
+4. **Transparent disposition**: Drop disproven external claims; highlight
+   consensus findings and surface unresolved cross-model disagreements for
+   human judgment rather than silently overriding either reviewer.

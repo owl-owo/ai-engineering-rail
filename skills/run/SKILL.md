@@ -113,7 +113,8 @@ while keeping commands, paths, card IDs, and parser anchors exact.
 
 1. Diff against start state (separate agent vs. user edits), verify every AC and
    `kanban/TEST.md` case (never alter approved expectations), use `rail-review`
-   as needed, and log commands, exit codes, test counts, unrun items, and risks.
+   in a fresh read-only context when review is needed (record isolation mode),
+   and log commands, exit codes, test counts, unrun items, and risks.
 2. Once all AC pass, reset the breaker if the final gate did not already reset:
    ```bash
    python3 "$RAIL_ROOT/scripts/workflow/failure_limit.py" reset \

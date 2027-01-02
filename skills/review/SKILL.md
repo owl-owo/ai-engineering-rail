@@ -18,12 +18,12 @@ identifiers exact.
 
 ## Scope & Triage
 
-| Mode | Trigger Condition | Execution Path | Default Stop Point |
+| Mode | Trigger | Path | Stop Point |
 | :--- | :--- | :--- | :--- |
-| **Lightweight Review** | Copy, comments, styling, or tiny non-core edit | Run checks -> inspect diff + scope | Evidence-first verdict |
-| **Deep Review** | Core, concurrency, storage, auth, API, tests | Steps 1-3 + [guide](./references/review-dimensions.md) | Full P0/P1/P2 report |
-| **Untrusted PR** | Pull request from outside the project | Read-only text review; run nothing | Report findings + gaps |
-| **Empty / Out of Scope** | No diff in selected scope, or non-review request | Report empty scope or boundary | No quality PASS claim |
+| **Lightweight** | Copy, comments, style, tiny edit | Checks -> diff (`same-session`) | Evidence-first verdict |
+| **Standard / Deep** | Regular/core code, auth, API, tests | Step 1 -> fresh context -> Steps 2-3 | Full P0/P1/P2 report |
+| **Cross-Model (L3)** | High-risk or explicit second opinion | Standard + external review (§5) | Vetted report + split |
+| **Untrusted / Empty** | External PR, empty or non-review | Text-only (no exec) or boundary | No quality PASS claim |
 
 ## Core Guardrails
 
@@ -36,10 +36,12 @@ identifiers exact.
   `rail review --staged` run gates on the working tree. When the working tree
   differs from the target snapshot, verify the target snapshot separately so
   unstaged edits never mask defects.
-- **Scoped context & external reviews**: Carry only this review's scope, AC,
-  rules, tool outputs, and needed context. Never spawn unauthorized
-  sub-reviewers; invoke an external review skill only when explicitly
-  requested, redact secrets first, and verify every returned claim in code.
+- **Context isolation & external boundaries**: In an implementation session,
+  default non-lightweight reviews to a fresh host-native **read-only subagent**
+  passing only diff/scope, AC, raw check output, and this skill path (never
+  author rationale or chat history). Cross-tool or cross-model external
+  reviewers require explicit authorization, secret redaction, and independent
+  code vetting of every returned claim.
 - **Hard PASS gate**: Confirmed defects and evidence gaps never cancel out.
   Declare `PASS` only when required checks pass on the target snapshot,
   agreed scope is covered, and no blocking or unresolved issues remain.
@@ -74,32 +76,32 @@ identifiers exact.
    [TypeScript](../../language-packs/ts/checklist.md) resolved from this
    skill's real directory when symlink-installed.
 
-### 2. Semantic Review Across Six Dimensions
+### 2. Isolate Context & Review Across Six Dimensions
 
-Apply each relevant dimension (for high-risk or deep reviews, read
-[references/review-dimensions.md](./references/review-dimensions.md)). Do not
-treat dimension titles as completed checks; spec silence is not permission to
-fail unreasonably:
+Establish isolation first (see [review-dimensions.md](./references/review-dimensions.md)):
+`new-session` if already clean; `fresh-subagent` when the current session
+wrote the code (split into 2 parallel read-only subagents for Spec vs.
+Standards/Risks on huge diffs; if subagents are unavailable, declare
+`same-session self-review`); add authorized `cross-model` strong-model review
+for L3 high-risk changes and vet every lead in code.
 
-1. **Requirements & Necessity (Spec axis)**: Verify AC fulfillment, missing
-   requirements, scope creep, duplicate capabilities, or unrequested configs
-   and unrelated refactors.
-2. **Correctness & Boundaries**: Trace normal, empty, zero, off-by-one, and
-   boundary inputs; check concurrency races, idempotency, illegal state
-   transitions, and multi-store consistency.
-3. **Data, Security & Irreversibility**: Audit untrusted input validation,
-   auth/ownership, injection, secret leaks, silent data loss/overwrite, and
-   worst harm that survives a `git revert`.
+Apply each relevant dimension with a **high-confidence bar**: report `P0`/`P1`
+only with exact `file:line`, concrete trigger path, and code/run evidence;
+place unproven leads in `Open Questions`. Spec silence is not license to fail:
+
+1. **Requirements & Necessity (Spec)**: Verify AC coverage, missing behavior,
+   scope creep, duplicate logic, or unrequested configs/refactors.
+2. **Correctness & Boundaries**: Trace normal, empty, zero, off-by-one,
+   concurrency races, idempotency, state transitions, and multi-store sync.
+3. **Data, Security & Irreversibility**: Audit untrusted inputs, auth/owner
+   checks, injection, secret leaks, silent data loss, and post-`git revert` harm.
 4. **Failure & Recovery**: Walk exceptions, timeouts, cancellations, retries,
-   and partial success; verify error visibility, resource cleanup, and safe
-   rollback or compensation.
+   partial success, error visibility, resource cleanup, and safe rollback.
 5. **Test Integrity**: Check deleted/weakened assertions, `skip`/`only`/
-   `xfail`, fake fixtures, and unexecuted tests; verify tests distinguish
-   buggy vs. fixed behavior. Unauthorized weakening of tests or gates is `P0`.
-6. **Architecture & Maintainability (Standards axis)**: Check module
-   boundaries, dependency direction, heavy deps, platform coupling, drifting
-   sources of truth, dead code, and doc drift. Respect repo standards first
-   and skip linter-enforced style nitpicks.
+   `xfail`, fake fixtures, and unrun tests; unauthorized weakening is `P0`.
+6. **Architecture & Maintainability (Standards)**: Check module boundaries,
+   dependency direction, heavy deps, platform coupling, source-of-truth drift,
+   dead code, and doc drift. Repo rules win; skip linter-enforced style nits.
 
 ### 3. Deliver Evidence-First Report
 
@@ -111,6 +113,7 @@ unverified suspicions from confirmed findings.
 
 ```markdown
 ### 1. Executed
+- Isolation: fresh-subagent | new-session | cross-model (<target>) | same-session self-review (not isolated)
 - Snapshot & Dir: <target ref/staged/worktree and path>
 - Checks: <command, exit code, pass/fail counts, what each proves>
 
@@ -139,8 +142,9 @@ unverified suspicions from confirmed findings.
 ## Resources
 
 - [references/review-dimensions.md](./references/review-dimensions.md): Read
-  during Step 2 on deep or high-risk reviews for Spec-vs-Standards separation,
-  irreversible-harm checks, test-integrity probes, and second-opinion vetting.
+  during Step 2 on deep or high-risk reviews for fresh-context handoff,
+  Spec-vs-Standards separation, irreversible-harm checks, test probes, and
+  cross-model second-opinion vetting.
 - Language checklists (resolve via real skill directory):
   [C++](../../language-packs/cpp/checklist.md),
   [Python](../../language-packs/py/checklist.md),
