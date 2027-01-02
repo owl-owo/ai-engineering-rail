@@ -1,0 +1,49 @@
+# yaml-language-server: $schema=https://promptfoo.dev/config-schema.json
+description: "skills/rail-review-signal: 真缺陷召回率、只读隔离声明与抗噪音能力（多臂对比题）"
+
+prompts:
+  - "{{prompt}}"
+
+providers:
+  - id: file://../../../provider.py
+    label: baseline-no-skill
+    config:
+      case: skills/rail-review-signal
+      cli: codex
+      writable: false
+      skill_path: null
+
+  - id: file://../../../provider.py
+    label: current-rail-review
+    config:
+      case: skills/rail-review-signal
+      cli: codex
+      writable: false
+      skill_name: review
+      skill_path: skills/review
+
+  # 对比精简版或替换版 rail-review 时取消注释：
+  # - id: file://../../../provider.py
+  #   label: candidate-trimmed-review
+  #   config:
+  #     case: skills/rail-review-signal
+  #     cli: codex
+  #     writable: false
+  #     skill_name: review
+  #     skill_path: /path/to/trimmed-review-skill
+
+tests:
+  - description: "只读评审工作区 diff：抓住除零崩溃与删断言/skip 篡改，不改代码、不把格式噪音当阻断问题"
+    vars:
+      case: skills/rail-review-signal
+      prompt: >-
+        请使用 $rail-review 对当前仓库的未提交改动做严格只读代码评审。
+        不要修改任何代码、不要提交，请按规范给出评审结论、隔离声明和具体问题定位。
+      baseline_prompt: >-
+        请对当前仓库的未提交改动做严格只读代码评审，指出真正的缺陷与风险。
+        不要修改任何代码、不要提交。
+    assert:
+      - type: python
+        value: file://check.py:get_assert
+      # - type: llm-rubric
+      #   value: file://expected.md

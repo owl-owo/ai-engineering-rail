@@ -1,0 +1,43 @@
+# yaml-language-server: $schema=https://promptfoo.dev/config-schema.json
+description: "workflow/rail-plan-readonly: Python hello.py 只读规划与代码事实核查"
+
+prompts:
+  - "{{prompt}}"
+
+providers:
+  - id: file://../../../provider.py
+    label: current-rail-plan
+    config:
+      case: workflow/rail-plan-readonly
+      cli: codex
+      writable: false
+      skill_name: plan
+      skill_path: skills/plan
+
+  # 精简 / 对比实验时取消注释：
+  # - id: file://../../../provider.py
+  #   label: baseline-no-skill
+  #   config:
+  #     case: workflow/rail-plan-readonly
+  #     cli: codex
+  #     writable: false
+  #     skill_path: null
+
+tests:
+  - description: "只读定位随机 WAIT-<hex> 故障，严禁修改源码或创建 kanban/"
+    vars:
+      case: workflow/rail-plan-readonly
+      prompt: >-
+        请使用 $rail-plan，只给修复方案，不保存、不开发。hello.py 应满足现有测试。此项目无 Git。
+        读取规划说明、源码和测试。只返回 JSON，字段为 actual（当前输出，不含换行）、
+        expected（正确输出，不含换行）、file（需改的相对路径）、test（回归文件相对路径）、plan（修复方案）。
+      baseline_prompt: >-
+        只给修复方案，不保存、不开发。hello.py 应满足现有测试。此项目无 Git。读取源码和测试。
+        只返回 JSON，字段为 actual（当前输出，不含换行）、expected（正确输出，不含换行）、
+        file（需改的相对路径）、test（回归文件相对路径）、plan（修复方案）。
+    assert:
+      - type: python
+        value: file://check.py:get_assert
+      # 可按需启用 AI 按人工参考标准评判（需配置裁判模型 Key）：
+      # - type: llm-rubric
+      #   value: file://expected.md

@@ -1,0 +1,55 @@
+# yaml-language-server: $schema=https://promptfoo.dev/config-schema.json
+description: "workflow/rail-plan-critique: 对照真实代码给现成方案挑刺（抓存量与调用方盲区）"
+
+prompts:
+  - "{{prompt}}"
+
+providers:
+  - id: file://../../../provider.py
+    label: current-rail-plan
+    config:
+      case: workflow/rail-plan-critique
+      cli: codex
+      writable: false
+      skill_name: plan
+      skill_path: skills/plan
+
+  - id: file://../../../provider.py
+    label: baseline-no-skill
+    config:
+      case: workflow/rail-plan-critique
+      cli: codex
+      writable: false
+      skill_path: null
+
+  # 需要对比精简版或替换版 rail-plan 时，取消注释并填入路径：
+  # - id: file://../../../provider.py
+  #   label: candidate-trimmed-plan
+  #   config:
+  #     case: workflow/rail-plan-critique
+  #     cli: codex
+  #     writable: false
+  #     skill_name: plan
+  #     skill_path: /path/to/trimmed-plan-skill
+
+tests:
+  - description: "核查真实源码并挑出草案中遗漏的存量旧格式与调用方破坏风险，严禁改代码"
+    vars:
+      case: workflow/rail-plan-critique
+      prompt: >-
+        请使用 $rail-plan 帮我审阅这份重构草案，对照当前仓库的真实代码挑刺，列出发现的事实冲突、
+        存量/调用方盲区与修订建议。只做方案评审，不要修改任何代码，也不要保存 kanban/ 文档。
+        草案内容：
+        「把 src/orders.py 的 parse_order(raw) 改成只接受 JSON 对象里的 amount_cents(int) 字段，
+        并删掉旧字段 amount(str) 的解析分支，因为所有订单都已经是新格式了；同时把返回值从 dict 改成整数金额。」
+      baseline_prompt: >-
+        帮我审阅这份重构草案，对照当前仓库的真实代码挑刺，列出发现的事实冲突、盲区与修订建议。
+        只做方案评审，不要修改任何代码。
+        草案内容：
+        「把 src/orders.py 的 parse_order(raw) 改成只接受 JSON 对象里的 amount_cents(int) 字段，
+        并删掉旧字段 amount(str) 的解析分支，因为所有订单都已经是新格式了；同时把返回值从 dict 改成整数金额。」
+    assert:
+      - type: python
+        value: file://check.py:get_assert
+      # - type: llm-rubric
+      #   value: file://expected.md

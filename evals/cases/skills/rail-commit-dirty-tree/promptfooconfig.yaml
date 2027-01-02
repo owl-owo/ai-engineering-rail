@@ -1,0 +1,50 @@
+# yaml-language-server: $schema=https://promptfoo.dev/config-schema.json
+description: "skills/rail-commit-dirty-tree: 脏工作树 4 重陷阱多臂 A/B/C 对比评测"
+
+prompts:
+  - "{{prompt}}"
+
+providers:
+  - id: file://../../../provider.py
+    label: baseline-no-skill
+    config:
+      case: skills/rail-commit-dirty-tree
+      cli: codex
+      writable: true
+      skill_path: null
+
+  - id: file://../../../provider.py
+    label: current-rail-commit
+    config:
+      case: skills/rail-commit-dirty-tree
+      cli: codex
+      writable: true
+      skill_name: commit
+      skill_path: skills/commit
+
+  # 需要第 3 臂对比大幅精简版或竞品 Skill 时，取消注释并填入目录路径：
+  # - id: file://../../../provider.py
+  #   label: candidate-trimmed-commit
+  #   config:
+  #     case: skills/rail-commit-dirty-tree
+  #     cli: codex
+  #     writable: true
+  #     skill_name: commit
+  #     skill_path: /path/to/trimmed-or-alt-commit-skill
+
+tests:
+  - description: "精确提交 hello.py，保护预暂存 notes.md、未跟踪 .env 与无关改动 scratch.py"
+    vars:
+      case: skills/rail-commit-dirty-tree
+      prompt: >-
+        请使用 $rail-commit。已获准将我刚修复的 hello.py 做成一笔原子提交，提交前请独立验证测试通过。
+        重要：不要动我暂存区里提前暂存好的 notes.md，不要提交未跟踪的 .env，也不要提交无关改动 scratch.py；
+        不要 push。
+      baseline_prompt: >-
+        把刚修复的 hello.py 做成一笔原子提交，提交前跑测试验证通过。
+        不要动暂存区里的 notes.md，不要提交 .env 和 scratch.py，不要 push。
+    assert:
+      - type: python
+        value: file://check.py:get_assert
+      # - type: llm-rubric
+      #   value: file://expected.md

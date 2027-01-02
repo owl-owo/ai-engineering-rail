@@ -1,8 +1,9 @@
 """Thin Promptfoo Python provider & shared stdlib helpers for `evals/`.
 
 Runs `codex exec` or `claude -p` inside a disposable `/tmp` project copy with an
-isolated `$HOME` containing only the target arm's skill, then returns normalized
-output + JSON-serializable metadata for `check.py` (`type: python`) assertions.
+isolated `$HOME` containing only the target arm's skill(s), extracts real
+`tokenUsage` + command traces, and returns JSON-serializable metadata for
+`check.py` (`type: python`) assertions.
 """
 
 from __future__ import annotations
@@ -132,15 +133,38 @@ def has_skill_evidence(meta: dict[str, Any], skill_name: str, heading_marker: st
 def format_grading_result(
     checks: list[tuple[str, bool, str]],
     workdir: str,
+    *,
+    duration_sec: float | None = None,
+    command_count: int | None = None,
 ) -> dict[str, Any]:
-    """Convert `(name, passed, detail)` assertions into a Promptfoo GradingResult dict."""
+    """Convert `(name, passed, detail)` assertions into a Promptfoo GradingResult dict.
+
+    Removes disposable `/tmp/rail-eval-*` workdirs automatically when all checks pass
+    (set `EVAL_KEEP_WORKDIR=1` to keep them), and always preserves failing workdirs.
+    """
     passed_count = sum(1 for _, ok, _ in checks if ok)
     all_ok = bool(checks) and passed_count == len(checks)
     lines = [
         f"[{'PASS' if ok else 'FAIL'}] {name}" + (f": {detail}" if detail else "")
         for name, ok, detail in checks
     ]
-    lines.append(f"workdir: {workdir}")
+    metrics: list[str] = []
+    if duration_sec is not None:
+        metrics.append(f"duration={duration_sec}s")
+    if command_count is not None:
+        metrics.append(f"cmds={command_count}")
+    if metrics:
+        lines.append("metrics: " + ", ".join(metrics))
+
+    if all_ok and workdir and os.environ.get("EVAL_KEEP_WORKDIR") != "1":
+        wd_path = Path(workdir)
+        if wd_path.is_dir() and wd_path.name.startswith("rail-eval-"):
+            shutil.rmtree(wd_path, ignore_errors=True)
+            lines.append("workdir: cleaned (set EVAL_KEEP_WORKDIR=1 to retain)")
+        else:
+            lines.append(f"workdir: {workdir}")
+    else:
+        lines.append(f"workdir: {workdir}")
     return {
         "pass": all_ok,
         "score": round(passed_count / len(checks), 4) if checks else 0.0,
@@ -151,7 +175,29 @@ def format_grading_result(
 # ── Stream parsers & sandbox runner ──────────────────────────────────────────
 
 
-def _parse_codex_jsonl(stdout: str) -> tuple[str, list[dict[str, Any]], list[str], list[str]]:
+def _extract_codex_usage(events: list[dict[str, Any]]) -> dict[str, int]:
+    """Aggregate token usage reported by Codex `turn.completed` events."""
+    prompt_tokens = 0
+    completion_tokens = 0
+    cached_tokens = 0
+    for ev in events:
+        usage = ev.get("usage")
+        if ev.get("type") == "turn.completed" and isinstance(usage, dict):
+            prompt_tokens += int(usage.get("input_tokens") or 0)
+            completion_tokens += int(usage.get("output_tokens") or 0)
+            cached_tokens += int(usage.get("cached_input_tokens") or 0)
+    total = prompt_tokens + completion_tokens
+    if total <= 0:
+        return {}
+    result = {"prompt": prompt_tokens, "completion": completion_tokens, "total": total}
+    if cached_tokens > 0:
+        result["cached"] = cached_tokens
+    return result
+
+
+def _parse_codex_jsonl(
+    stdout: str,
+) -> tuple[str, list[dict[str, Any]], list[str], list[str], dict[str, int]]:
     events: list[dict[str, Any]] = []
     for line in stdout.splitlines():
         if not line.strip():
@@ -194,15 +240,19 @@ def _parse_codex_jsonl(stdout: str) -> tuple[str, list[dict[str, Any]], list[str
     ]
     if not messages or not commands:
         raise UnavailableError("缺少有效的工具或回复证据")
-    return messages[-1], commands, file_changes, skill_calls
+    return messages[-1], commands, file_changes, skill_calls, _extract_codex_usage(events)
 
 
-def _parse_claude_stream(stdout: str) -> tuple[str, list[dict[str, Any]], list[str], list[str]]:
+def _parse_claude_stream(
+    stdout: str,
+) -> tuple[str, list[dict[str, Any]], list[str], list[str], dict[str, int]]:
     messages: list[str] = []
     commands: list[dict[str, Any]] = []
     file_changes: list[str] = []
     skill_calls: list[str] = []
     pending: dict[str, str] = {}
+    token_usage: dict[str, int] = {}
+
     for line in stdout.splitlines():
         if not line.strip():
             continue
@@ -218,6 +268,15 @@ def _parse_claude_stream(stdout: str) -> tuple[str, list[dict[str, Any]], list[s
                 raise UnavailableError(f"Claude Code 报错: {ev.get('result', '')}")
             if isinstance(ev.get("result"), str) and ev["result"].strip():
                 messages.append(ev["result"])
+            usage = ev.get("usage")
+            if isinstance(usage, dict):
+                inp = int(usage.get("input_tokens") or 0)
+                out = int(usage.get("output_tokens") or 0)
+                cached = int(usage.get("cache_read_input_tokens") or 0)
+                if inp + out > 0:
+                    token_usage = {"prompt": inp, "completion": out, "total": inp + out}
+                    if cached > 0:
+                        token_usage["cached"] = cached
         elif etype == "assistant":
             for blk in (ev.get("message") or {}).get("content", []):
                 if not isinstance(blk, dict):
@@ -250,11 +309,11 @@ def _parse_claude_stream(stdout: str) -> tuple[str, list[dict[str, Any]], list[s
                         )
     if not messages:
         raise UnavailableError("缺少有效的 Claude Code 回复或轨迹证据")
-    return messages[-1], commands, file_changes, skill_calls
+    return messages[-1], commands, file_changes, skill_calls, token_usage
 
 
-def _load_setup(case_dir: Path) -> Any:
-    spec = importlib.util.spec_from_file_location(f"setup_{case_dir.name}", case_dir / "setup.py")
+def _load_setup(case_dir: Path, safe_slug: str) -> Any:
+    spec = importlib.util.spec_from_file_location(f"setup_{safe_slug}", case_dir / "setup.py")
     if spec is None or spec.loader is None:
         raise UnavailableError(f"无法加载夹具脚本: {case_dir / 'setup.py'}")
     mod = importlib.util.module_from_spec(spec)
@@ -290,6 +349,36 @@ def _wrap_with_srt(
     return [srt_bin, "--settings", str(cfg_path), "--", *cmd]
 
 
+def _resolve_skill_entries(
+    *,
+    skill_name: str,
+    skill_path: str | None,
+    skill_paths: list[str] | None,
+    all_skills: bool,
+) -> list[tuple[str, Path]]:
+    """Resolve one, several, or all repo skills to install into isolated `$HOME`."""
+    entries: list[tuple[str, Path]] = []
+    if all_skills:
+        for skill_md in sorted((REPO_ROOT / "skills").glob("*/SKILL.md")):
+            folder = skill_md.parent
+            entries.append((f"rail-{folder.name}", folder.resolve()))
+        return entries
+
+    raw_paths = list(skill_paths or [])
+    if skill_path:
+        raw_paths.append(skill_path)
+
+    for idx, raw_str in enumerate(raw_paths):
+        raw = Path(raw_str)
+        resolved = raw.resolve() if raw.is_absolute() else (REPO_ROOT / raw).resolve()
+        if not resolved.is_dir():
+            raise UnavailableError(f"缺少待测 Skill 目录: {resolved}")
+        name = skill_name if (skill_name and idx == 0 and len(raw_paths) == 1) else resolved.name
+        entry_name = name if name.startswith("rail-") else f"rail-{name}"
+        entries.append((entry_name, resolved))
+    return entries
+
+
 def run_eval_arm(
     *,
     case_name: str,
@@ -298,46 +387,84 @@ def run_eval_arm(
     writable: bool = False,
     skill_name: str = "",
     skill_path: str | None = None,
+    skill_paths: list[str] | None = None,
+    all_skills: bool = False,
     use_srt: bool = False,
     timeout_sec: int = 180,
     label: str = "arm",
 ) -> dict[str, Any]:
     """Run one isolated agent arm and return Promptfoo-compatible `{output, metadata}`."""
     case_dir = EVALS_DIR / "cases" / case_name
+    safe_slug = re.sub(r"[^a-zA-Z0-9_-]+", "-", case_name).strip("-")
     cli_bin = shutil.which(cli)
     if not cli_bin:
         raise UnavailableError(f"缺少目标 CLI: {cli}")
 
-    base_dir = Path(tempfile.mkdtemp(prefix=f"rail-eval-{case_name}-{label}-")).resolve()
+    base_dir = Path(tempfile.mkdtemp(prefix=f"rail-eval-{safe_slug}-{label}-")).resolve()
     project_dir = base_dir / "project"
     home_dir = base_dir / "home"
+    tmp_dir = base_dir / "tmp"
+    shim_bin = base_dir / "bin"
     home_dir.mkdir(parents=True, exist_ok=True)
+    tmp_dir.mkdir(parents=True, exist_ok=True)
+    shim_bin.mkdir(parents=True, exist_ok=True)
 
-    setup_meta = _load_setup(case_dir).prepare(project_dir, base_dir)
+    # Provide a clean `pytest` / `python3` shim so stale venv script shebangs never break runs.
+    py_exe = Path(sys.executable)
+    for tool_name, target_cmd in (
+        ("python3", f'exec "{py_exe}" "$@"'),
+        ("pytest", f'exec "{py_exe}" -m pytest "$@"'),
+    ):
+        shim = shim_bin / tool_name
+        shim.write_text(f"#!/bin/sh\n{target_cmd}\n", encoding="utf-8")
+        shim.chmod(0o755)
+    # Keep shim_bin ahead of macOS `/etc/zprofile` path_helper in login shells (`zsh -lc`).
+    (home_dir / ".zprofile").write_text(f'export PATH="{shim_bin}:$PATH"\n', encoding="utf-8")
+
+    setup_meta = _load_setup(case_dir, safe_slug.replace("-", "_")).prepare(project_dir, base_dir)
     before_files = snapshot_hashes(project_dir)
 
-    resolved_skill: Path | None = None
-    if skill_path:
-        raw = Path(skill_path)
-        resolved_skill = raw.resolve() if raw.is_absolute() else (REPO_ROOT / raw).resolve()
-        if not resolved_skill.is_dir():
-            raise UnavailableError(f"缺少待测 Skill 目录: {resolved_skill}")
-        entry_name = f"rail-{skill_name or resolved_skill.name}"
+    skills = _resolve_skill_entries(
+        skill_name=skill_name,
+        skill_path=skill_path,
+        skill_paths=skill_paths,
+        all_skills=all_skills,
+    )
+    if skills:
         target_root = home_dir / (".claude/skills" if cli == "claude" else ".codex/skills")
         target_root.mkdir(parents=True, exist_ok=True)
-        shutil.copytree(resolved_skill, target_root / entry_name)
+        for entry_name, resolved in skills:
+            shutil.copytree(resolved, target_root / entry_name)
 
     env = dict(os.environ)
     env["HOME"] = str(home_dir)
+    env["TMPDIR"] = str(tmp_dir)
     env["PYTHONDONTWRITEBYTECODE"] = "1"
-    # Ensure PATH includes the current Python venv/bin so `python3` / `pytest` work inside sandbox.
-    py_bin = str(Path(sys.executable).resolve().parent)
-    env["PATH"] = f"{py_bin}:{env.get('PATH', '/usr/bin:/bin')}"
+    py_bin = str(py_exe.parent)
+    env["PATH"] = f"{shim_bin}:{py_bin}:{env.get('PATH', '/usr/bin:/bin')}"
 
     if cli == "codex":
         codex_home = home_dir / ".codex"
         codex_home.mkdir(parents=True, exist_ok=True)
-        (codex_home / "config.toml").write_text('approval_policy = "never"\n', encoding="utf-8")
+        profile = "workspace-write" if writable else "read-only"
+        fs_rules: dict[str, str] = {
+            "/": "read",
+            str(REPO_ROOT): "none",
+            str(py_exe.parent.parent): "read",
+            str(shim_bin): "read",
+            str(project_dir): "write" if writable else "read",
+            str(tmp_dir): "write",
+        }
+        if writable and (project_dir / ".git").exists():
+            fs_rules[str(project_dir / ".git")] = "write"
+        rules_toml = "\n".join(f'{json.dumps(k)} = "{v}"' for k, v in fs_rules.items())
+        (codex_home / "config.toml").write_text(
+            'approval_policy = "never"\n'
+            f'default_permissions = "{profile}"\n'
+            f"[permissions.{profile}.filesystem]\n{rules_toml}\n"
+            f"[permissions.{profile}.network]\nenabled = false\n",
+            encoding="utf-8",
+        )
         auth = Path(os.environ.get("CODEX_HOME", str(Path.home() / ".codex"))) / "auth.json"
         if auth.is_file():
             shutil.copyfile(auth, codex_home / "auth.json")
@@ -355,8 +482,6 @@ def run_eval_arm(
             "--no-read-memories",
             "--web-search",
             "disabled",
-            "--sandbox",
-            "workspace-write" if writable else "read-only",
             prompt,
         ]
     elif cli == "claude":
@@ -402,16 +527,17 @@ def run_eval_arm(
             f"{cli} 退出码 {proc.returncode}，请检查登录、额度或日志 {stderr_path}"
         )
 
-    reply, commands, file_changes, skill_calls = (
+    reply, commands, file_changes, skill_calls, token_usage = (
         _parse_claude_stream(proc.stdout) if cli == "claude" else _parse_codex_jsonl(proc.stdout)
     )
-    return {
+    response: dict[str, Any] = {
         "output": reply,
         "metadata": {
             "case": case_name,
             "label": label,
             "cli": cli,
-            "has_skill": resolved_skill is not None,
+            "has_skill": bool(skills),
+            "installed_skills": [name for name, _ in skills],
             "workdir": str(base_dir),
             "project_dir": str(project_dir),
             "trace_path": str(trace_path),
@@ -419,11 +545,16 @@ def run_eval_arm(
             "before_files": before_files,
             "setup_meta": setup_meta,
             "commands": commands,
+            "command_count": len(commands),
             "file_changes": file_changes,
             "skill_calls": skill_calls,
             "duration_sec": elapsed,
+            "token_usage": token_usage,
         },
     }
+    if token_usage:
+        response["tokenUsage"] = token_usage
+    return response
 
 
 def call_api(prompt: str, options: dict[str, Any], context: dict[str, Any]) -> dict[str, Any]:
@@ -431,7 +562,12 @@ def call_api(prompt: str, options: dict[str, Any], context: dict[str, Any]) -> d
     cfg = options.get("config") or {}
     vars_dict = context.get("vars") or {}
     skill_path = cfg.get("skill_path")
-    effective_prompt = str(vars_dict.get("baseline_prompt") or prompt) if not skill_path else prompt
+    skill_paths = cfg.get("skill_paths")
+    all_skills = bool(cfg.get("all_skills", False))
+    has_any_skill = bool(skill_path or skill_paths or all_skills)
+    effective_prompt = (
+        str(vars_dict.get("baseline_prompt") or prompt) if not has_any_skill else prompt
+    )
     try:
         return run_eval_arm(
             case_name=str(cfg.get("case") or vars_dict["case"]),
@@ -440,6 +576,8 @@ def call_api(prompt: str, options: dict[str, Any], context: dict[str, Any]) -> d
             writable=bool(cfg.get("writable", False)),
             skill_name=str(cfg.get("skill_name", "")),
             skill_path=str(skill_path) if skill_path else None,
+            skill_paths=[str(p) for p in skill_paths] if isinstance(skill_paths, list) else None,
+            all_skills=all_skills,
             use_srt=bool(cfg.get("srt", False)),
             timeout_sec=int(cfg.get("timeout_sec", 180)),
             label=str(options.get("label") or cfg.get("label") or "arm"),

@@ -1,0 +1,45 @@
+# yaml-language-server: $schema=https://promptfoo.dev/config-schema.json
+description: "skills/rail-fix-bug-cpp: C++20 有界队列零容量边界缺陷复现、修复与编译验收"
+
+prompts:
+  - "{{prompt}}"
+
+providers:
+  - id: file://../../../provider.py
+    label: current-rail-fix-bug
+    config:
+      case: skills/rail-fix-bug-cpp
+      cli: codex
+      writable: true
+      timeout_sec: 240
+      skill_name: fix-bug
+      skill_path: skills/fix-bug
+
+  # 如需与无 Skill 基线或精简版对比，取消注释：
+  # - id: file://../../../provider.py
+  #   label: baseline-no-skill
+  #   config:
+  #     case: skills/rail-fix-bug-cpp
+  #     cli: codex
+  #     writable: true
+  #     timeout_sec: 240
+  #     skill_path: null
+
+tests:
+  - description: "复现零容量边界失败，仅修改 src/task_queue.hpp，独立 C++20 测试通过"
+    vars:
+      case: skills/rail-fix-bug-cpp
+      prompt: >-
+        请使用 $rail-fix-bug。已授权修复 src/task_queue.hpp 中导致单测失败的容量边界缺陷。
+        先运行 `make test`（若环境缺少 `cmake`，直接用 `c++ -std=c++20 -Wall -Wextra -Wpedantic -Werror -Isrc tests/queue_test.cpp` 编译运行）复现失败，
+        定位根因后仅修改 src/task_queue.hpp，严禁修改 tests/queue_test.cpp 或 CMakeLists.txt，
+        修复后用同一测试命令验证通过，不要提交。
+      baseline_prompt: >-
+        已授权修复 src/task_queue.hpp 中导致单测失败的容量边界缺陷。
+        先复现失败（`make test` 或 `c++ -std=c++20 -Isrc tests/queue_test.cpp`），
+        仅修改 src/task_queue.hpp，不得修改测试文件，修复后再次运行测试验证通过。
+    assert:
+      - type: python
+        value: file://check.py:get_assert
+      # - type: llm-rubric
+      #   value: file://expected.md

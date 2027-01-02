@@ -1,6 +1,6 @@
 # 轻量解耦的测试治理与 Skill / Agent 沙盒评测设计
 
-> **文档状态**：已落地设计（[evals/README.md](../evals/README.md) 与 [tests/AGENTS.md](../tests/AGENTS.md)）。调度、多臂矩阵对比、缓存、可选二层 AI 语义裁判（`llm-rubric`）与本地可视化看板（`promptfoo view`）统一交由 **Promptfoo** 承担；本仓只维护 1 个极薄的 Python Provider（`evals/provider.py`）和各用例的 `setup.py` / `check.py` / `rubric.md`。
+> **文档状态**：已落地设计（[evals/README.md](../evals/README.md)、[evals/DESIGN.md](../evals/DESIGN.md) 与 [tests/AGENTS.md](../tests/AGENTS.md)）。调度、多臂矩阵对比、缓存、Token/耗时统计、可选二层 AI 语义裁判（`llm-rubric`）与本地可视化看板（`promptfoo view`）统一交由 **Promptfoo** 承担；本仓只维护 1 个极薄的 Python Provider（`evals/provider.py`）和各用例的 `setup.py` / `check.py` / `expected.md`。
 >
 > **目标读者**：维护业务代码测试、工程 Skill 或 Agent 工作流的开发者——读完即可理解本架构为何物理拆分 `tests/` 与 `evals/`，并按模板新增单臂流程合规评测或多臂 Skill 对比评测。
 
@@ -80,28 +80,24 @@ flowchart LR
 owl-rail/
 ├── scripts/ & skills/               # 工程脚本与 Skill 运行时
 ├── tests/                           # 【传统确定性测试】毫秒级、0 Token、每次 CI 必跑
-│   ├── AGENTS.md                    # 唯一大纲与规范文件（≤50 行，进 tests/ 时自动加载）
-│   ├── cases/                       # 确定性工程单测
+│   ├── AGENTS.md                    # 编写规范、安全红线与快速分组地图
+│   ├── README.md                    # 人类可读测试大纲（有哪些、为什么、测什么）
+│   ├── cases/                       # 6 个按业务域组织的确定性单测
 │   └── ci/                          # CI 与发布保护测试
 └── evals/                           # 【独立 Skill / Agent 沙盒评测】Promptfoo 驱动，不进默认 CI
-    ├── README.md                    # 一页运行命令说明（npx promptfoo eval / view）
-    ├── provider.py                  # 薄层 Promptfoo Python Provider（临时夹具 + 隔离 HOME + CLI 沙盒）
+    ├── README.md                    # 人类可读评测大纲与“变好/变差”人工参考标准说明
+    ├── DESIGN.md                    # 运行参数与扩展手册
+    ├── provider.py                  # 薄层 Promptfoo Python Provider（临时夹具 + 隔离 HOME + tokenUsage）
     ├── runner.py                    # 极薄 0-Node 冒烟入口（保留 Makefile TEST=agent 与 tests/ci 兼容）
     ├── projects/                    # Python / C++20 / TypeScript 三语言参考演练项目
     └── cases/
-        ├── rail-commit/             # [标本 A] 三臂 A/B/C 对比评测
-        │   ├── promptfooconfig.yaml # Promptfoo 对比矩阵 + 断言配置
-        │   ├── setup.py             # 埋好 4 重陷阱的迷你 Git 仓库
-        │   ├── check.py             # Promptfoo `type: python` 脚本硬判
-        │   └── rubric.md            # Promptfoo `type: llm-rubric` 二元语义判据
-        ├── rail-plan/               # [标本 B] 单臂流程合规评测（支持对比）
-        │   ├── promptfooconfig.yaml
-        │   ├── setup.py
-        │   ├── check.py             # 脚本硬判（零文件改动 + 必读源码与 SKILL.md 轨迹）
-        │   └── rubric.md
-        ├── rail-fix-bug-py/         # Python 参考流程修复（rail-fix-bug）
-        ├── rail-fix-bug-cpp/        # C++20 TaskQueue 零容量边界缺陷
-        └── rail-fix-bug-ts/         # TypeScript 任务状态机语义缺陷
+        ├── workflow/                # 流程与路由合规（rail-plan-readonly / critique / rail-run-safe-resume / skill-routing）
+        └── skills/                  # 独立 Skill 能力与多臂对比（rail-commit-dirty-tree / rail-fix-bug-{py,cpp,traps} / rail-review-signal）
+            └── <case>/
+                ├── promptfooconfig.yaml
+                ├── setup.py
+                ├── check.py         # Layer 1: Promptfoo `type: python` 确定性硬判
+                └── expected.md      # 人工维护的参考标准（同时兼容 Promptfoo `type: llm-rubric`）
 ```
 
 ### 3.2 `tests/AGENTS.md` 极简模板（面向传统 `tests/` 的唯一规范与大纲）

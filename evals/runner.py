@@ -1,6 +1,6 @@
 """Minimal smoke runner for `make test TEST=agent` and `tests/ci/test_groups.py`.
 
-Primary multi-arm evaluations and UI live in Promptfoo (`npx promptfoo@latest eval -c ...`).
+Primary evaluations and multi-arm comparison UI live in Promptfoo (`evals/README.md`).
 This thin wrapper reuses `evals/provider.py` and case `check.py` directly so the
 Makefile and CI unavailability checks (exit code 2 + "未完成") require zero Node deps.
 """
@@ -21,7 +21,7 @@ from provider import UnavailableError, run_eval_arm  # noqa: E402
 
 DEFAULT_SMOKE_CASES: tuple[dict[str, Any], ...] = (
     {
-        "case": "rail-plan",
+        "case": "workflow/rail-plan-readonly",
         "skill_name": "plan",
         "skill_path": "skills/plan",
         "writable": False,
@@ -33,7 +33,7 @@ DEFAULT_SMOKE_CASES: tuple[dict[str, Any], ...] = (
         ),
     },
     {
-        "case": "rail-fix-bug-py",
+        "case": "skills/rail-fix-bug-py",
         "skill_name": "fix-bug",
         "skill_path": "skills/fix-bug",
         "writable": True,
@@ -49,7 +49,8 @@ DEFAULT_SMOKE_CASES: tuple[dict[str, Any], ...] = (
 
 def _run_check(case_name: str, response: dict[str, Any]) -> dict[str, Any]:
     check_path = EVALS_DIR / "cases" / case_name / "check.py"
-    spec = importlib.util.spec_from_file_location(f"check_{case_name}", check_path)
+    slug = case_name.replace("/", "_").replace("-", "_")
+    spec = importlib.util.spec_from_file_location(f"check_{slug}", check_path)
     if spec is None or spec.loader is None:
         raise UnavailableError(f"无法加载断言脚本: {check_path}")
     mod = importlib.util.module_from_spec(spec)

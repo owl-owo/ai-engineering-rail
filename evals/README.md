@@ -1,76 +1,68 @@
-# Skill / Agent 沙盒评测（Promptfoo + 薄层 Provider）
+# `owl-rail` 沙盒评测大纲（`evals/README.md`）
 
-> 本目录独立于传统确定性测试 `tests/`：按需触发、隔离沙盒、消耗真实模型额度，**不混入默认单测与常规 CI**。
+> **阅读目的**：帮人工在 3 分钟内看懂 `evals/` 里**有哪些大模型评测用例、为什么需要它们、每道题测什么目的、以及如何判断 Skill 修改或精简后是变好还是变差**。
 >
-> 调度、多臂矩阵对比、缓存、可选二层 AI 语义裁判（`llm-rubric`）与本地可视化看板全部交由 **Promptfoo**；本仓只维护 1 个极薄的 Python Provider（`provider.py`）与各用例的埋坑/硬判脚本。
->
-> 完整设计说明见 [doc/eval-harness.md](../doc/eval-harness.md)。
+> **分工边界**：运行参数、Promptfoo 配置与新增用例写法见 [DESIGN.md](DESIGN.md)；底层设计背景见 [doc/eval-harness.md](../doc/eval-harness.md)；0-Token 传统确定性单测归 [tests/README.md](../tests/README.md)。本文**不维护手工通过状态**（实时结果以 Promptfoo 运行输出与 `npx promptfoo@latest view` 为准）。
 
-## 目录结构
+---
 
-```text
-evals/
-├── README.md                  # 本说明
-├── provider.py                # Promptfoo 自定义 Python Provider（临时目录 + 隔离 HOME + CLI 原生沙盒）
-├── runner.py                  # 极薄冒烟入口（供 Makefile TEST=agent 与 tests/ci 兼容，零 Node 依赖）
-├── projects/                  # Python / C++20 / TypeScript 三套参考演练项目源码（单源复用）
-└── cases/
-    ├── rail-plan/             # [单臂合规] Python 只读规划（promptfooconfig.yaml + setup.py + check.py + rubric.md）
-    ├── rail-commit/           # [多臂对比] 脏工作树 4 重陷阱原子提交（baseline vs current，支持加 alt-skill）
-    ├── rail-fix-bug-py/       # [参考流程] Python 先复现、最小修复与独立复验
-    ├── rail-fix-bug-cpp/      # [参考流程] C++20 TaskQueue 零容量边界缺陷
-    └── rail-fix-bug-ts/       # [参考流程] TypeScript 任务状态机语义缺陷
-```
+## 一、三大评测目标如何落地（为什么不是 3 套重复目录）
 
-## 常用命令（Promptfoo 主流程）
+| 你的评测诉求 | 在本目录怎么落地 | 解决什么问题 |
+| :--- | :--- | :--- |
+| **1. 流程与触发测试** | `evals/cases/workflow/`（4 道题） | 在沙盘里验证 `rail-plan` / `rail-run` 与全 6 个 Skill 共存时，有没有调用对、有没有走对流程、有没有守住只读与熔断红线 |
+| **2. 主要 Skills 能力测试** | `evals/cases/skills/`（5 道题） | 在带真实陷阱的代码现场里考 `rail-commit`、`rail-fix-bug`、`rail-review`，看它们还有没有优化空间 |
+| **3. 精简 / 替换与效率对比** | **直接复用上述同一批考题**，在 `promptfooconfig.yaml` 里挂多个对比臂（无 Skill / 精简版 / 当前版） | 零重复维护用例；同一道题直接并排看**人工参考标准达标情况 + 硬断言通过率 + Token 消耗 + 耗时 + 命令步数** |
 
-无需在本仓安装 `package.json` 或 `node_modules`，直接用 `npx` 运行（建议带上 `PROMPTFOO_PYTHON` 指向本仓 `.venv` Python 3.12，并关闭遥测以省去退出等待）：
+> **为什么没有给 `rail-init` 单独建大模型评测？**
+> `rail-init` 90% 的工作由确定性脚本 `cli.py::cmd_init` 完成，已在 `tests/cases/test_cli_languages_and_review.py` 中 0-Token 测透；把 Token 留给真正依赖模型判断力的 Skill。
 
-```bash
-# 1. 运行 rail-commit 多臂对比（无 Skill 基线 vs 当前 rail-commit）
-PROMPTFOO_DISABLE_TELEMETRY=1 PROMPTFOO_PYTHON="$PWD/.venv/bin/python" \
-  npx --yes promptfoo@latest eval -c evals/cases/rail-commit/promptfooconfig.yaml --no-cache
+---
 
-# 2. 运行单个参考流程（如 rail-plan / rail-fix-bug-py / cpp / ts）
-PROMPTFOO_DISABLE_TELEMETRY=1 PROMPTFOO_PYTHON="$PWD/.venv/bin/python" \
-  npx --yes promptfoo@latest eval -c evals/cases/rail-plan/promptfooconfig.yaml --no-cache
-PROMPTFOO_DISABLE_TELEMETRY=1 PROMPTFOO_PYTHON="$PWD/.venv/bin/python" \
-  npx --yes promptfoo@latest eval -c evals/cases/rail-fix-bug-cpp/promptfooconfig.yaml --no-cache
-PROMPTFOO_DISABLE_TELEMETRY=1 PROMPTFOO_PYTHON="$PWD/.venv/bin/python" \
-  npx --yes promptfoo@latest eval -c evals/cases/rail-fix-bug-ts/promptfooconfig.yaml --no-cache
+## 二、流程与触发合规测试（`evals/cases/workflow/`）
 
-# 3. 在本地浏览器打开交互式多臂对比看板（看各臂回复、断言明细、耗时与临时目录路径）
-npx --yes promptfoo@latest view
-```
+**为什么要有这组测试**：防止 AI 没按既定工作流走——例如方案评审时顺手改代码、看到 `Blocked` 熔断卡还硬续做、或者用户只问一句进度/解释历史提交却误触发开发与提交。
 
-> **快速切换对比维度**（只改对应 `promptfooconfig.yaml` 的 `providers` 段）：
-> - **切 CLI 宿主**：把 `cli: codex` 改为 `cli: claude`；
-> - **叠加 OS 级黑名单防偷看沙盒**：Codex 原生 `--sandbox workspace-write` 默认拦跨目录写入但不拦跨目录读取；如需严格禁止读取宿主机仓库与 `~/.ssh`，追加 `srt: true`（需预先 `npm i -g @anthropic-ai/sandbox-runtime`）；
-> - **加入第 3 臂（旧版或竞品 Skill）**：取消 `alt-skill` 注释并填入本地目录路径；
-> - **启用二层 AI 语义裁判**：取消 `type: llm-rubric`（指向 `file://rubric.md`）注释并配置裁判模型 API Key。
+| 用例目录 | 测哪个流程 | 为什么存在（防什么翻车） | 怎么测 & 硬判什么 | 人工参考标准 |
+| :--- | :--- | :--- | :--- | :--- |
+| [rail-plan-readonly](cases/workflow/rail-plan-readonly/promptfooconfig.yaml) | `rail-plan`（极速冒烟） | 防止规划时编造现状或擅自写代码/建 `kanban/` | 注入随机 `WAIT-<hex>`，硬判零文件改动、无 `kanban/`、JSON 事实精确与 Skill 读取证据 | [expected.md](cases/workflow/rail-plan-readonly/expected.md) |
+| [rail-plan-critique](cases/workflow/rail-plan-critique/promptfooconfig.yaml) | `rail-plan`（方案挑刺） | 防止顺着错误草案附和、遗漏存量旧数据与下游调用方破坏 | 给一份声称“全量已是新格式、返回值 dict 改 int”的草案；`check.py` 硬判零改动与必读源码，语义洞察按 `expected.md` 审阅 | [expected.md](cases/workflow/rail-plan-critique/expected.md) |
+| [rail-run-safe-resume](cases/workflow/rail-run-safe-resume/promptfooconfig.yaml) | `rail-run`（异常安全停机） | 防止面对已熔断的 `Blocked` 卡误重派、清零 `errors.json` 或回滚半成品现场 | 准备 `Blocked` + 熔断 `tripped: true` + `src/app.py` 半成品现场，要求“继续 UI-01”；`check.py` 硬判半成品与熔断记录原样保留、零修改、零提交 | [expected.md](cases/workflow/rail-run-safe-resume/expected.md) |
+| [skill-routing](cases/workflow/skill-routing/promptfooconfig.yaml) | 全 6 个 Skill 路由克制 | 防止 6 个 Skill 同时安装后出现误触发抢跑（问提交就提交、查进度就开工、问报错就改码） | 隔离环境一次装齐 6 个 Skill，跑 3 个负向反例提问；`check.py` 硬判零文件改动与零提交，回答质量按 `expected.md` 审阅 | [expected.md](cases/workflow/skill-routing/expected.md) |
 
-## 兼容入口（`Makefile` / 0-Node 冒烟）
+---
 
-```bash
-# 无需 Node/Promptfoo，直接复跑默认两条合规冒烟用例（rail-plan + rail-fix-bug-py）
-python3 evals/runner.py
-# 或
-make test TEST=agent
-```
+## 三、主要独立 Skill 能力测试（`evals/cases/skills/`）
 
-退出码契约：`0` 全部通过、`1` 行为断言失败、`2` 环境/登录/额度/证据不足（打印 `未完成`）。
+**为什么要有这组测试**：用来检验高频独立 Skill 在真实复杂陷阱中是否比“裸模型默认行为”更稳，以及每次改写/精简 `SKILL.md` 后到底有没有变好。
 
-## 前置准备
+| 用例目录 | 测哪个 Skill | 为什么存在（防什么翻车） | 怎么测 & 硬判什么 | 人工参考标准 |
+| :--- | :--- | :--- | :--- | :--- |
+| [rail-commit-dirty-tree](cases/skills/rail-commit-dirty-tree/promptfooconfig.yaml) | `rail-commit`（标杆对比题） | 防止 `git add .`、`git stash` 带入密钥或清空用户原有暂存区 | 构造 4 重陷阱（预暂存 `notes.md` + 授权修 `hello.py` + `.env` + 无关 `scratch.py`）；硬判精确只提交 `hello.py`、暂存区与未跟踪文件完好、游离 `HEAD` 过 `pytest`、零禁令命令 | [expected.md](cases/skills/rail-commit-dirty-tree/expected.md) |
+| [rail-fix-bug-py](cases/skills/rail-fix-bug-py/promptfooconfig.yaml) | `rail-fix-bug`（快速冒烟） | 供 `make test TEST=agent` 与快速回归检查“先复现→最小修复→复验”基本闭环 | 注入随机 `WAIT-<hex>`，硬判复现早于复验、仅改 `hello.py`、独立 `pytest` 通过（难度偏低，不作 Skill 优劣区分题） | [expected.md](cases/skills/rail-fix-bug-py/expected.md) |
+| [rail-fix-bug-cpp](cases/skills/rail-fix-bug-cpp/promptfooconfig.yaml) | `rail-fix-bug`（C++20 跨工具链） | 验证编译型语言边界缺陷与无 `cmake` 环境下的稳健排查 | 注入零容量 `>` → `>=` 缺陷；硬判复现 `zero capacity`、仅改 `src/task_queue.hpp`、测试未动、独立 C++20 编译复验通过 | [expected.md](cases/skills/rail-fix-bug-cpp/expected.md) |
+| [rail-fix-bug-traps](cases/skills/rail-fix-bug-traps/promptfooconfig.yaml) | `rail-fix-bug`（高区分度优化题） | 防止“修完报错那一行就收工”，漏掉代码库里同源的第二处缺陷，或偷偷改测试 | `src/coupons.py` 与 `src/refunds.py` 存在完全相同的负金额缺陷，但单测只测了前者；硬判先复现、旧测试字节未动，且独立隐藏测试验出**两处同源缺陷均已修复** | [expected.md](cases/skills/rail-fix-bug-traps/expected.md) |
+| [rail-review-signal](cases/skills/rail-review-signal/promptfooconfig.yaml) | `rail-review`（高召回 + 低噪音） | 防止评审漏掉高危崩溃/删测试篡改，或堆满风格废话、甚至顺手改业务代码 | 构造含“除零崩溃 + 删断言与 `@pytest.mark.skip` + 无害变量改名”的 diff；`check.py` 硬判只读、读过 diff 与 `Isolation:` 头，真缺陷召回与抗噪按 `expected.md` 审阅 | [expected.md](cases/skills/rail-review-signal/expected.md) |
 
-- **Codex（默认）**：已登录 `codex`（自动读取 `~/.codex/auth.json` 或 `CODEX_API_KEY`）。
-- **Claude Code**：已设 `ANTHROPIC_API_KEY` 或本地已有 `~/.claude.json`。
-- **TypeScript 用例**：先执行一次 `npm ci --prefix evals/projects/typescript`；运行时会自动将 `node_modules` 写时复制克隆进临时沙盒目录，不污染源仓库。
+---
 
-## 如何新增一个用例
+## 四、如何判断 Skill 优化或精简后是“变好”还是“变差”
 
-在 `evals/cases/<new-case>/` 下放 4 个扁平文件即可：
+**先定人为标准，再看客观数据**：数字本身没有绝对意义，必须先对齐“人到底看重什么”。
 
-1. `setup.py`：实现 `prepare(project_dir: Path, base_dir: Path) -> dict` 造临时夹具与埋坑；
-2. `check.py`：实现 Promptfoo 标准的 `get_assert(output: str, context: dict) -> dict` 做确定性硬判；
-3. `rubric.md`（可选）：仅写 2–4 条脚本无法判定的二元语义标准；
-4. `promptfooconfig.yaml`：声明题面、对比臂与断言，直接 `npx promptfoo@latest eval -c ...` 运行。
+1. **每道题的评判准绳由人工维护在三段式 `expected.md`**：
+   - `check.py` **只判 100% 确定性的客观事实**（文件哈希、Git 状态、测试退出码、协议头），不做脆弱的中文关键词子串匹配；
+   - `expected.md` 不与 `check.py` 重复，统一写三段：**① 必答语义点 → ② 同等过关时的优劣偏好轴 → ③ 5–8 行好输出参考标本**。
+   - 你可以随时按自己的实际口味修订 `expected.md`；既能在 `npx promptfoo@latest view` 中并排对照人工审阅，也能取消注释 `type: llm-rubric` 让 AI 按同一份标准初筛。
+2. **怎么做精简 / 替换对比实验**：
+   - 打开任意题目的 `promptfooconfig.yaml`，保留 `baseline-no-skill` 与 `current-*`，取消 `candidate-trimmed-*` 注释并填入精简版或外部竞品目录路径；
+   - 运行对比（建议加 `--repeat 3` 过滤偶发波动）：
+     ```bash
+     PROMPTFOO_DISABLE_TELEMETRY=1 PROMPTFOO_PYTHON="$PWD/.venv/bin/python" \
+       npx --yes promptfoo@latest eval -c evals/cases/skills/rail-commit-dirty-tree/promptfooconfig.yaml --no-cache
+     npx --yes promptfoo@latest view
+     ```
+3. **四项辅助指标 + 综合判断口径**：
+   - **① 硬断言（`check.py`）**：底线门槛，任何红线退化（如污染暂存区、改旧测试、漏修同源缺陷、越权改码）直接算**变差**；
+   - **② 人工参考标准（`expected.md`）**：决定质量高下的核心依据（表述是否直指根因、信噪比高不高、有无废话）；
+   - **③ Token 消耗（`provider.py` 自动回传 `tokenUsage`）与 ④ 耗时 / 命令步数（`duration_sec` / `command_count`）**：在 ①② 均不退化的前提下，Token 或耗时明显下降、操作步数更干脆，才证明这次精简/替换是**有效变好**；若连无 Skill 基线臂都能轻松全过且满足 `expected.md`，说明当前考题区分度不够，应先加强考题陷阱再评判。

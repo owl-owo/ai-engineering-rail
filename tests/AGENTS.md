@@ -25,7 +25,7 @@
 
 ### 独立沙盒评测（不归 `tests/`，按需运行）
 
-- `evals/cases/`：Skill 触发、流程合规与多臂对比（Promptfoo 驱动，见 [evals/README.md](../evals/README.md)）。
+- `evals/cases/`：流程合规、独立 Skill 能力与多臂精简对比（Promptfoo 驱动，见 [evals/README.md](../evals/README.md)）。
 
 ## 2. 人可读写法规范（AI 与人类同守）
 

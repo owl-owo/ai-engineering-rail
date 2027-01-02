@@ -17,6 +17,6 @@
 
 ## 测试与验收
 
-- 修改测试前读取 [tests/AGENTS.md](tests/AGENTS.md)；Skill / Agent 沙盒评测使用 Promptfoo（`npx promptfoo@latest eval -c evals/cases/<case>/promptfooconfig.yaml`，详见 [evals/README.md](evals/README.md)）。
+- 修改测试前读取 [tests/AGENTS.md](tests/AGENTS.md)；Skill / Agent 沙盒评测使用 Promptfoo（`npx promptfoo@latest eval -c evals/cases/<group>/<case>/promptfooconfig.yaml`，详见 [evals/README.md](evals/README.md)）。
 - 默认 `make test` 和工作流只执行 `tests/cases/`。本地按需指定 `TEST=ci`、`TEST=agent` 或 `TEST=all`。
 - 仓库门禁运行 `bash scripts/checks/check_all.sh`。
