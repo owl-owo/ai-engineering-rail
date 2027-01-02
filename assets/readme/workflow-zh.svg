@@ -1,63 +1,167 @@
 <svg xmlns="http://www.w3.org/2000/svg"
-     width="1200" height="360" viewBox="0 0 1200 360"
+     width="1200" height="456" viewBox="0 0 1200 456"
      role="img" aria-labelledby="title desc">
-  <title id="title">owl-rail 6 站研发轨道闭环</title>
-  <desc id="desc">展示从 rail-plan 澄清需求并批准保存、rail-run 派单检查、check_tool.py 工具调用前检查、rail check 确定性门禁与授权内调用 rail-fix-bug 及失败熔断、rail-review 两段式只读评审，到 rail-commit 独立验收原子提交的完整闭环。</desc>
+  <title id="title">owl-rail 双轨工程工作流</title>
+  <desc id="desc">展示上轨四个主流程阶段（rail-plan 规划确认、rail-run 按卡执行与恢复、rail-review 只读评审、rail-commit 原子提交）与下轨三个零依赖脚本护栏（交接与批次校验、3/8 失败熔断与定点修复、语言包检查与工具钩子）之间的联动关系。</desc>
 
-  <rect width="1200" height="360" rx="22" fill="#0d1117" stroke="#30363d" stroke-width="1.5"/>
+  <!-- Canvas -->
+  <rect x="1" y="1" width="1198" height="454" rx="20" fill="#101318" stroke="#28303D" stroke-width="2"/>
 
-  <text x="48" y="50" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', sans-serif" font-size="24" font-weight="700" fill="#f0f6fc">研发轨道闭环：Skills 管判断，scripts/ 做 0-Token 兜底</text>
+  <!-- Header -->
+  <text x="56" y="56" fill="#F3EFE6"
+        font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Noto Sans CJK SC', sans-serif"
+        font-size="26" font-weight="700">从需求到交付的双轨闭环</text>
+  <text x="1144" y="54" text-anchor="end" fill="#9BA6B4"
+        font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', sans-serif"
+        font-size="18" font-weight="400">上轨：Skills 负责判断<tspan fill="#5E6B7B" dx="8">·</tspan><tspan fill="#9BA6B4" dx="8">下轨：零依赖脚本兜底</tspan></text>
 
-  <!-- Row 1 Track Line -->
-  <line x1="120" y1="138" x2="1080" y2="138" stroke="#30363d" stroke-width="3"/>
-  <!-- Row 2 Track Line -->
-  <line x1="120" y1="266" x2="1080" y2="266" stroke="#30363d" stroke-width="3"/>
+  <line x1="56" y1="74" x2="1144" y2="74" stroke="#222936" stroke-width="1.5"/>
 
-  <!-- Station 1 -->
-  <g transform="translate(48 84)">
-    <rect x="0" y="0" width="340" height="104" rx="14" fill="#161b22" stroke="#30363d" stroke-width="1.4"/>
-    <text x="20" y="34" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="18" font-weight="700" fill="#58a6ff">01 · rail-plan</text>
-    <text x="20" y="64" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', sans-serif" font-size="19" fill="#f0f6fc">复述需求、追问、AC 与拆卡</text>
-    <text x="20" y="90" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="16" fill="#8b949e">批准后更新计划与看板</text>
+  <!-- Upper Main Track: connecting rails & directional chevrons -->
+  <g stroke="#394658" stroke-width="2" fill="none">
+    <line x1="307" y1="163" x2="335" y2="163"/>
+    <line x1="307" y1="171" x2="335" y2="171"/>
+    <line x1="586" y1="163" x2="614" y2="163"/>
+    <line x1="586" y1="171" x2="614" y2="171"/>
+    <line x1="865" y1="163" x2="893" y2="163"/>
+    <line x1="865" y1="171" x2="893" y2="171"/>
+  </g>
+  <g fill="none" stroke="#8FA0B5" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M 317 160 L 325 167 L 317 174"/>
+    <path d="M 596 160 L 604 167 L 596 174"/>
+    <path d="M 875 160 L 883 167 L 875 174"/>
   </g>
 
-  <!-- Station 2 -->
-  <g transform="translate(430 84)">
-    <rect x="0" y="0" width="340" height="104" rx="14" fill="#161b22" stroke="#30363d" stroke-width="1.4"/>
-    <text x="20" y="34" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="18" font-weight="700" fill="#58a6ff">02 · rail-run</text>
-    <text x="20" y="64" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', sans-serif" font-size="19" fill="#f0f6fc">按卡执行，宿主选模</text>
-    <text x="20" y="90" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="16" fill="#8b949e">check_tasks.py 校验依赖与目录冲突</text>
+  <!-- Vertical Switch Spurs from Upper Track (y=242) to Lower Guardrail Track (y=300) -->
+  <g fill="none" stroke-width="2" stroke-linecap="round">
+    <!-- Plan & Run -> Handoff & Batch Gate -->
+    <path d="M 182 242 L 182 300" stroke="#34C77B"/>
+    <path d="M 378 242 L 378 262 Q 378 272 368 272 L 278 272 Q 268 272 268 282 L 268 300" stroke="#34C77B"/>
+    <!-- Run -> Circuit Breaker & Fix -->
+    <path d="M 492 242 L 492 262 Q 492 272 502 272 L 590 272 Q 600 272 600 282 L 600 300" stroke="#E25B50"/>
+    <!-- Review & Commit -> Language Packs & Tool Guard -->
+    <path d="M 740 242 L 740 262 Q 740 272 750 272 L 914 272 Q 924 272 924 282 L 924 300" stroke="#E6A23C"/>
+    <path d="M 1018 242 L 1018 300" stroke="#E6A23C"/>
+  </g>
+  <circle cx="182" cy="300" r="4.5" fill="#34C77B"/>
+  <circle cx="268" cy="300" r="4.5" fill="#34C77B"/>
+  <circle cx="600" cy="300" r="4.5" fill="#E25B50"/>
+  <circle cx="924" cy="300" r="4.5" fill="#E6A23C"/>
+  <circle cx="1018" cy="300" r="4.5" fill="#E6A23C"/>
+
+  <!-- UPPER TRACK STATIONS (y=94..242, h=148, w=251) -->
+  <!-- Station 01: rail-plan -->
+  <g transform="translate(56 94)">
+    <rect x="0" y="0" width="251" height="148" rx="12" fill="#161C24" stroke="#293444" stroke-width="1.5"/>
+    <rect x="0" y="18" width="4" height="32" rx="2" fill="#34C77B"/>
+    <text x="20" y="40" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="20" font-weight="700">
+      <tspan fill="#34C77B">01</tspan><tspan fill="#5E6B7B" dx="7">·</tspan><tspan fill="#F3EFE6" dx="7">rail-plan</tspan>
+    </text>
+    <text x="20" y="78" fill="#E8E4DA"
+          font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', sans-serif"
+          font-size="20" font-weight="700">澄清场景与反例</text>
+    <text x="20" y="106" fill="#9BA6B4"
+          font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', sans-serif"
+          font-size="18">用户一次评审确认</text>
+    <text x="20" y="132" fill="#34C77B"
+          font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace"
+          font-size="18" font-weight="600">PLAN·TEST·BOARD</text>
   </g>
 
-  <!-- Station 3 -->
-  <g transform="translate(812 84)">
-    <rect x="0" y="0" width="340" height="104" rx="14" fill="#161b22" stroke="#f85149" stroke-width="1.4"/>
-    <text x="20" y="34" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="18" font-weight="700" fill="#f85149">03 · check_tool.py</text>
-    <text x="20" y="64" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', sans-serif" font-size="19" fill="#f0f6fc">宿主启用钩子后检查工具调用</text>
-    <text x="20" y="90" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="16" fill="#8b949e">按规则允许、询问或拒绝</text>
+  <!-- Station 02: rail-run -->
+  <g transform="translate(335 94)">
+    <rect x="0" y="0" width="251" height="148" rx="12" fill="#161C24" stroke="#293444" stroke-width="1.5"/>
+    <rect x="0" y="18" width="4" height="32" rx="2" fill="#5BA8F7"/>
+    <text x="20" y="40" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="20" font-weight="700">
+      <tspan fill="#5BA8F7">02</tspan><tspan fill="#5E6B7B" dx="7">·</tspan><tspan fill="#F3EFE6" dx="7">rail-run</tspan>
+    </text>
+    <text x="20" y="78" fill="#E8E4DA"
+          font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', sans-serif"
+          font-size="20" font-weight="700">按卡执行与恢复</text>
+    <text x="20" y="106" fill="#9BA6B4"
+          font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', sans-serif"
+          font-size="18">主 Agent 统一验收</text>
+    <text x="20" y="132" fill="#5BA8F7"
+          font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', sans-serif"
+          font-size="18" font-weight="600">限范围 · 跨会话续做</text>
   </g>
 
-  <!-- Station 4 -->
-  <g transform="translate(48 214)">
-    <rect x="0" y="0" width="340" height="104" rx="14" fill="#161b22" stroke="#d29922" stroke-width="1.4"/>
-    <text x="20" y="34" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="18" font-weight="700" fill="#d29922">04 · rail check</text>
-    <text x="20" y="64" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', sans-serif" font-size="19" fill="#f0f6fc">同错 3 次或累计失败 8 次熔断</text>
-    <text x="20" y="90" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="16" fill="#8b949e">授权内缺陷 → rail-fix-bug</text>
+  <!-- Station 03: rail-review -->
+  <g transform="translate(614 94)">
+    <rect x="0" y="0" width="251" height="148" rx="12" fill="#161C24" stroke="#293444" stroke-width="1.5"/>
+    <rect x="0" y="18" width="4" height="32" rx="2" fill="#E6A23C"/>
+    <text x="20" y="40" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="20" font-weight="700">
+      <tspan fill="#E6A23C">03</tspan><tspan fill="#5E6B7B" dx="7">·</tspan><tspan fill="#F3EFE6" dx="7">rail-review</tspan>
+    </text>
+    <text x="20" y="78" fill="#E8E4DA"
+          font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', sans-serif"
+          font-size="20" font-weight="700">只读证据评审</text>
+    <text x="20" y="106" fill="#9BA6B4"
+          font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', sans-serif"
+          font-size="18">核对差异与风险项</text>
+    <text x="20" y="132" fill="#E6A23C"
+          font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', sans-serif"
+          font-size="18" font-weight="600">不改代码 · 先出证</text>
   </g>
 
-  <!-- Station 5 -->
-  <g transform="translate(430 214)">
-    <rect x="0" y="0" width="340" height="104" rx="14" fill="#161b22" stroke="#3fb950" stroke-width="1.4"/>
-    <text x="20" y="34" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="18" font-weight="700" fill="#3fb950">05 · rail-review</text>
-    <text x="20" y="64" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', sans-serif" font-size="19" fill="#f0f6fc">两段式省 Token 只读评审</text>
-    <text x="20" y="90" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="16" fill="#8b949e">rail review · 证据前置</text>
+  <!-- Station 04: rail-commit -->
+  <g transform="translate(893 94)">
+    <rect x="0" y="0" width="251" height="148" rx="12" fill="#161C24" stroke="#293444" stroke-width="1.5"/>
+    <rect x="0" y="18" width="4" height="32" rx="2" fill="#34C77B"/>
+    <text x="20" y="40" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="20" font-weight="700">
+      <tspan fill="#34C77B">04</tspan><tspan fill="#5E6B7B" dx="7">·</tspan><tspan fill="#F3EFE6" dx="7">rail-commit</tspan>
+    </text>
+    <text x="20" y="78" fill="#E8E4DA"
+          font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', sans-serif"
+          font-size="20" font-weight="700">逐笔隔离验收</text>
+    <text x="20" y="106" fill="#9BA6B4"
+          font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', sans-serif"
+          font-size="18">创建原子 Git 提交</text>
+    <text x="20" y="132" fill="#34C77B"
+          font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', sans-serif"
+          font-size="18" font-weight="600">推送需单独授权</text>
   </g>
 
-  <!-- Station 6 -->
-  <g transform="translate(812 214)">
-    <rect x="0" y="0" width="340" height="104" rx="14" fill="#161b22" stroke="#30363d" stroke-width="1.4"/>
-    <text x="20" y="34" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="18" font-weight="700" fill="#a371f7">06 · rail-commit</text>
-    <text x="20" y="64" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', sans-serif" font-size="19" fill="#f0f6fc">逐笔隔离验收 + 原子提交</text>
-    <text x="20" y="90" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="16" fill="#8b949e">check_all.sh · 显式推送</text>
+  <!-- LOWER GUARDRAIL TRACK (y=300..414, h=114, w=344 each) -->
+  <!-- Guardrail A: Handoff & Batch Validation -->
+  <g transform="translate(56 300)">
+    <rect x="0" y="0" width="344" height="114" rx="12" fill="#131820" stroke="#28463A" stroke-width="1.5"/>
+    <text x="20" y="36" fill="#F3EFE6"
+          font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', sans-serif"
+          font-size="20" font-weight="700">交接与批次校验</text>
+    <text x="20" y="67" fill="#34C77B"
+          font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace"
+          font-size="18" font-weight="600">check_plan · check_tasks</text>
+    <text x="20" y="96" fill="#9BA6B4"
+          font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', sans-serif"
+          font-size="18">核对编号覆盖、依赖与路径冲突</text>
+  </g>
+
+  <!-- Guardrail B: Circuit Breaker & Scoped Bug Fix -->
+  <g transform="translate(428 300)">
+    <rect x="0" y="0" width="344" height="114" rx="12" fill="#131820" stroke="#4D2B2C" stroke-width="1.5"/>
+    <text x="20" y="36" fill="#F3EFE6"
+          font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', sans-serif"
+          font-size="20" font-weight="700">失败熔断与定点修复</text>
+    <text x="20" y="67" fill="#E25B50"
+          font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace"
+          font-size="18" font-weight="600">rail-fix-bug · 3/8 熔断</text>
+    <text x="20" y="96" fill="#9BA6B4"
+          font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', sans-serif"
+          font-size="18">同错 3 次或累计 8 次转 Blocked</text>
+  </g>
+
+  <!-- Guardrail C: Language Packs & Tool Guard -->
+  <g transform="translate(800 300)">
+    <rect x="0" y="0" width="344" height="114" rx="12" fill="#131820" stroke="#4A3C24" stroke-width="1.5"/>
+    <text x="20" y="36" fill="#F3EFE6"
+          font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', sans-serif"
+          font-size="20" font-weight="700">语言包检查与工具护栏</text>
+    <text x="20" y="67" fill="#E6A23C"
+          font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace"
+          font-size="18" font-weight="600">rail check · check_tool</text>
+    <text x="20" y="96" fill="#9BA6B4"
+          font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', sans-serif"
+          font-size="18">C++ / Py / TS · 防删断言与钩子</text>
   </g>
 </svg>
