@@ -1,61 +1,164 @@
 <svg xmlns="http://www.w3.org/2000/svg"
-     width="1200" height="360" viewBox="0 0 1200 360"
+     width="1200" height="456" viewBox="0 0 1200 456"
      role="img" aria-labelledby="title desc">
-  <title id="title">owl-rail 6-Station Engineering Loop</title>
-  <desc id="desc">6-stage loop: rail-plan clarification and handoff, rail-run dispatch check, the check_tool.py hook, deterministic rail check with scoped rail-fix-bug and a circuit breaker, two-stage read-only rail-review, and independently verified atomic rail-commit.</desc>
+  <title id="title">owl-rail Dual-Rail Engineering Loop</title>
+  <desc id="desc">Four upper-rail workflow stages (rail-plan, rail-run, rail-review, rail-commit) paired with three lower-rail zero-dependency Python guardrails (handoff and batch validation, 3/8 circuit breaker with rail-fix-bug, and language-pack checks with pre-tool hooks).</desc>
 
-  <rect width="1200" height="360" rx="22" fill="#0d1117" stroke="#30363d" stroke-width="1.5"/>
+  <!-- Canvas -->
+  <rect x="1" y="1" width="1198" height="454" rx="20" fill="#101318" stroke="#28303D" stroke-width="2"/>
 
-  <text x="48" y="50" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="24" font-weight="700" fill="#f0f6fc">6-Station Loop: Skills Judge, scripts/ Enforce at 0 Tokens</text>
+  <!-- Header -->
+  <text x="56" y="56" fill="#F3EFE6"
+        font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif"
+        font-size="26" font-weight="700">Dual-Rail Loop: From Request to Delivery</text>
+  <text x="1144" y="54" text-anchor="end" fill="#9BA6B4"
+        font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif"
+        font-size="18" font-weight="400">Upper: AI Skills<tspan fill="#5E6B7B" dx="8">·</tspan><tspan fill="#9BA6B4" dx="8">Lower: Stdlib Guardrails</tspan></text>
 
-  <line x1="120" y1="138" x2="1080" y2="138" stroke="#30363d" stroke-width="3"/>
-  <line x1="120" y1="266" x2="1080" y2="266" stroke="#30363d" stroke-width="3"/>
+  <line x1="56" y1="74" x2="1144" y2="74" stroke="#222936" stroke-width="1.5"/>
 
-  <!-- Station 1 -->
-  <g transform="translate(48 84)">
-    <rect x="0" y="0" width="340" height="104" rx="14" fill="#161b22" stroke="#30363d" stroke-width="1.4"/>
-    <text x="20" y="34" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="18" font-weight="700" fill="#58a6ff">01 · rail-plan</text>
-    <text x="20" y="64" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="19" fill="#f0f6fc">Clarify goals, AC and cards</text>
-    <text x="20" y="90" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="16" fill="#8b949e">Save after approval</text>
+  <!-- Upper Main Track: connecting rails & directional chevrons -->
+  <g stroke="#394658" stroke-width="2" fill="none">
+    <line x1="307" y1="163" x2="335" y2="163"/>
+    <line x1="307" y1="171" x2="335" y2="171"/>
+    <line x1="586" y1="163" x2="614" y2="163"/>
+    <line x1="586" y1="171" x2="614" y2="171"/>
+    <line x1="865" y1="163" x2="893" y2="163"/>
+    <line x1="865" y1="171" x2="893" y2="171"/>
+  </g>
+  <g fill="none" stroke="#8FA0B5" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M 317 160 L 325 167 L 317 174"/>
+    <path d="M 596 160 L 604 167 L 596 174"/>
+    <path d="M 875 160 L 883 167 L 875 174"/>
   </g>
 
-  <!-- Station 2 -->
-  <g transform="translate(430 84)">
-    <rect x="0" y="0" width="340" height="104" rx="14" fill="#161b22" stroke="#30363d" stroke-width="1.4"/>
-    <text x="20" y="34" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="18" font-weight="700" fill="#58a6ff">02 · rail-run</text>
-    <text x="20" y="64" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="19" fill="#f0f6fc">Host-led execution</text>
-    <text x="20" y="90" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="16" fill="#8b949e">Check scopes and dependencies</text>
+  <!-- Vertical Switch Spurs from Upper Track (y=242) to Lower Guardrail Track (y=300) -->
+  <g fill="none" stroke-width="2" stroke-linecap="round">
+    <path d="M 182 242 L 182 300" stroke="#34C77B"/>
+    <path d="M 378 242 L 378 262 Q 378 272 368 272 L 278 272 Q 268 272 268 282 L 268 300" stroke="#34C77B"/>
+    <path d="M 492 242 L 492 262 Q 492 272 502 272 L 590 272 Q 600 272 600 282 L 600 300" stroke="#E25B50"/>
+    <path d="M 740 242 L 740 262 Q 740 272 750 272 L 914 272 Q 924 272 924 282 L 924 300" stroke="#E6A23C"/>
+    <path d="M 1018 242 L 1018 300" stroke="#E6A23C"/>
+  </g>
+  <circle cx="182" cy="300" r="4.5" fill="#34C77B"/>
+  <circle cx="268" cy="300" r="4.5" fill="#34C77B"/>
+  <circle cx="600" cy="300" r="4.5" fill="#E25B50"/>
+  <circle cx="924" cy="300" r="4.5" fill="#E6A23C"/>
+  <circle cx="1018" cy="300" r="4.5" fill="#E6A23C"/>
+
+  <!-- UPPER TRACK STATIONS (y=94..242, h=148, w=251) -->
+  <!-- Station 01: rail-plan -->
+  <g transform="translate(56 94)">
+    <rect x="0" y="0" width="251" height="148" rx="12" fill="#161C24" stroke="#293444" stroke-width="1.5"/>
+    <rect x="0" y="18" width="4" height="32" rx="2" fill="#34C77B"/>
+    <text x="20" y="40" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="20" font-weight="700">
+      <tspan fill="#34C77B">01</tspan><tspan fill="#5E6B7B" dx="7">·</tspan><tspan fill="#F3EFE6" dx="7">rail-plan</tspan>
+    </text>
+    <text x="20" y="78" fill="#E8E4DA"
+          font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif"
+          font-size="20" font-weight="700">Clarify &amp; test cases</text>
+    <text x="20" y="106" fill="#9BA6B4"
+          font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif"
+          font-size="18">Single user sign-off</text>
+    <text x="20" y="132" fill="#34C77B"
+          font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace"
+          font-size="18" font-weight="600">PLAN·TEST·BOARD</text>
   </g>
 
-  <!-- Station 3 -->
-  <g transform="translate(812 84)">
-    <rect x="0" y="0" width="340" height="104" rx="14" fill="#161b22" stroke="#f85149" stroke-width="1.4"/>
-    <text x="20" y="34" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="18" font-weight="700" fill="#f85149">03 · check_tool.py</text>
-    <text x="20" y="64" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="19" fill="#f0f6fc">Pre-tool check when enabled</text>
-    <text x="20" y="90" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="16" fill="#8b949e">Allow · Ask · Deny</text>
+  <!-- Station 02: rail-run -->
+  <g transform="translate(335 94)">
+    <rect x="0" y="0" width="251" height="148" rx="12" fill="#161C24" stroke="#293444" stroke-width="1.5"/>
+    <rect x="0" y="18" width="4" height="32" rx="2" fill="#5BA8F7"/>
+    <text x="20" y="40" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="20" font-weight="700">
+      <tspan fill="#5BA8F7">02</tspan><tspan fill="#5E6B7B" dx="7">·</tspan><tspan fill="#F3EFE6" dx="7">rail-run</tspan>
+    </text>
+    <text x="20" y="78" fill="#E8E4DA"
+          font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif"
+          font-size="20" font-weight="700">Run &amp; resume cards</text>
+    <text x="20" y="106" fill="#9BA6B4"
+          font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif"
+          font-size="18">Main agent verifies</text>
+    <text x="20" y="132" fill="#5BA8F7"
+          font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif"
+          font-size="18" font-weight="600">Scoped · Resumable</text>
   </g>
 
-  <!-- Station 4 -->
-  <g transform="translate(48 214)">
-    <rect x="0" y="0" width="340" height="104" rx="14" fill="#161b22" stroke="#d29922" stroke-width="1.4"/>
-    <text x="20" y="34" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="18" font-weight="700" fill="#d29922">04 · rail check</text>
-    <text x="20" y="64" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="19" fill="#f0f6fc">3 repeats or 8 failures</text>
-    <text x="20" y="90" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="16" fill="#8b949e">In scope → rail-fix-bug</text>
+  <!-- Station 03: rail-review -->
+  <g transform="translate(614 94)">
+    <rect x="0" y="0" width="251" height="148" rx="12" fill="#161C24" stroke="#293444" stroke-width="1.5"/>
+    <rect x="0" y="18" width="4" height="32" rx="2" fill="#E6A23C"/>
+    <text x="20" y="40" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="20" font-weight="700">
+      <tspan fill="#E6A23C">03</tspan><tspan fill="#5E6B7B" dx="7">·</tspan><tspan fill="#F3EFE6" dx="7">rail-review</tspan>
+    </text>
+    <text x="20" y="78" fill="#E8E4DA"
+          font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif"
+          font-size="20" font-weight="700">Read-only review</text>
+    <text x="20" y="106" fill="#9BA6B4"
+          font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif"
+          font-size="18">Diff &amp; risk checklist</text>
+    <text x="20" y="132" fill="#E6A23C"
+          font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif"
+          font-size="18" font-weight="600">Evidence-first</text>
   </g>
 
-  <!-- Station 5 -->
-  <g transform="translate(430 214)">
-    <rect x="0" y="0" width="340" height="104" rx="14" fill="#161b22" stroke="#3fb950" stroke-width="1.4"/>
-    <text x="20" y="34" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="18" font-weight="700" fill="#3fb950">05 · rail-review</text>
-    <text x="20" y="64" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="19" fill="#f0f6fc">2-stage read-only review</text>
-    <text x="20" y="90" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="16" fill="#8b949e">rail review · evidence-first</text>
+  <!-- Station 04: rail-commit -->
+  <g transform="translate(893 94)">
+    <rect x="0" y="0" width="251" height="148" rx="12" fill="#161C24" stroke="#293444" stroke-width="1.5"/>
+    <rect x="0" y="18" width="4" height="32" rx="2" fill="#34C77B"/>
+    <text x="20" y="40" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="20" font-weight="700">
+      <tspan fill="#34C77B">04</tspan><tspan fill="#5E6B7B" dx="7">·</tspan><tspan fill="#F3EFE6" dx="7">rail-commit</tspan>
+    </text>
+    <text x="20" y="78" fill="#E8E4DA"
+          font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif"
+          font-size="20" font-weight="700">Verified commits</text>
+    <text x="20" y="106" fill="#9BA6B4"
+          font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif"
+          font-size="18">Atomic Git commits</text>
+    <text x="20" y="132" fill="#34C77B"
+          font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif"
+          font-size="18" font-weight="600">Explicit push only</text>
   </g>
 
-  <!-- Station 6 -->
-  <g transform="translate(812 214)">
-    <rect x="0" y="0" width="340" height="104" rx="14" fill="#161b22" stroke="#30363d" stroke-width="1.4"/>
-    <text x="20" y="34" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="18" font-weight="700" fill="#a371f7">06 · rail-commit</text>
-    <text x="20" y="64" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="19" fill="#f0f6fc">Verified atomic Git commits</text>
-    <text x="20" y="90" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="16" fill="#8b949e">check_all.sh · explicit push</text>
+  <!-- LOWER GUARDRAIL TRACK (y=300..414, h=114, w=344 each) -->
+  <!-- Guardrail A: Handoff & Batch Validation -->
+  <g transform="translate(56 300)">
+    <rect x="0" y="0" width="344" height="114" rx="12" fill="#131820" stroke="#28463A" stroke-width="1.5"/>
+    <text x="20" y="36" fill="#F3EFE6"
+          font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif"
+          font-size="20" font-weight="700">Handoff &amp; Batch Gates</text>
+    <text x="20" y="67" fill="#34C77B"
+          font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace"
+          font-size="18" font-weight="600">check_plan · check_tasks</text>
+    <text x="20" y="96" fill="#9BA6B4"
+          font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif"
+          font-size="18">Check IDs, deps &amp; path conflicts</text>
+  </g>
+
+  <!-- Guardrail B: Circuit Breaker & Scoped Bug Fix -->
+  <g transform="translate(428 300)">
+    <rect x="0" y="0" width="344" height="114" rx="12" fill="#131820" stroke="#4D2B2C" stroke-width="1.5"/>
+    <text x="20" y="36" fill="#F3EFE6"
+          font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif"
+          font-size="20" font-weight="700">Circuit Breaker &amp; Fix</text>
+    <text x="20" y="67" fill="#E25B50"
+          font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace"
+          font-size="18" font-weight="600">rail-fix-bug · 3/8 breaker</text>
+    <text x="20" y="96" fill="#9BA6B4"
+          font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif"
+          font-size="18">3 repeats or 8 fails → Blocked</text>
+  </g>
+
+  <!-- Guardrail C: Language Packs & Tool Guard -->
+  <g transform="translate(800 300)">
+    <rect x="0" y="0" width="344" height="114" rx="12" fill="#131820" stroke="#4A3C24" stroke-width="1.5"/>
+    <text x="20" y="36" fill="#F3EFE6"
+          font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif"
+          font-size="20" font-weight="700">Language Packs &amp; Guard</text>
+    <text x="20" y="67" fill="#E6A23C"
+          font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace"
+          font-size="18" font-weight="600">rail check · check_tool</text>
+    <text x="20" y="96" fill="#9BA6B4"
+          font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif"
+          font-size="18">C++/Py/TS · hooks · test guard</text>
   </g>
 </svg>
