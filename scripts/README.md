@@ -143,7 +143,7 @@ bash "$RAIL_ROOT/bin/rail" --help
 <a id="install"></a>
 ## 1. install.sh 如何连接三种宿主
 
-[源码](tools/install.sh) · [安装测试](../tests/cases/test_m1_entry.py) · [两种清单](../plugin.json)与[Claude Code 清单](../.claude-plugin/plugin.json)
+[源码](tools/install.sh) · [安装与插件测试](../tests/cases/test_install_and_plugin.py) · [两种清单](../plugin.json)与[Claude Code 清单](../.claude-plugin/plugin.json)
 
 `rail-init` 负责业务项目。要让宿主先发现这六个 Skill，安装器完成的是另一次、作用于用户目录的操作。
 
@@ -175,7 +175,7 @@ bash scripts/tools/install.sh --target codex --uninstall
 <a id="cli"></a>
 ## 2. cli.py 如何把一条命令分给语言包
 
-[源码](tools/cli.py) · [初始化与交付测试](../tests/cases/test_m4_delivery.py) · [独立评审测试](../tests/cases/test_m1_entry.py)
+[源码](tools/cli.py) · [CLI 与评审测试](../tests/cases/test_cli_languages_and_review.py) · [交付恢复测试](../tests/cases/test_failure_circuit_breaker.py)
 
 对应 [rail-init](../skills/init/SKILL.md) 和 [rail-review](../skills/review/SKILL.md)。[rail-run](../skills/run/SKILL.md) 与 [rail-commit](../skills/commit/SKILL.md) 根据项目验收要求使用这些结果。CLI 不读取卡片、选择模型、决定提交或自动记录失败。
 
@@ -255,7 +255,7 @@ bash "$RAIL_ROOT/bin/rail" --cwd "$PROJECT" review --staged
 <a id="route"></a>
 ## 3. 从方案交接到任务开工
 
-[方案检查](workflow/check_plan.py) · [看板解析](workflow/read_board.py) · [任务检查](workflow/check_tasks.py) · [rail-run](../skills/run/SKILL.md) · [调度测试](../tests/cases/test_m3_run.py) · [执行者测试](../tests/cases/test_m4_delivery.py)
+[方案检查](workflow/check_plan.py) · [看板解析](workflow/read_board.py) · [任务检查](workflow/check_tasks.py) · [rail-run](../skills/run/SKILL.md) · [交接测试](../tests/cases/test_plan_handoff.py) · [调度与执行者测试](../tests/cases/test_task_dispatch.py)
 
 例如，任务 B 依赖 A。交接时先确认 A 在看板上，并检查依赖是否成环。即使 A 还在 Todo，方案也可以成立。等到准备执行 B 时，A 必须已经进入 Done。
 
@@ -302,7 +302,7 @@ python3 "$RAIL_ROOT/scripts/workflow/check_tasks.py" --project-dir "$PROJECT" --
 <a id="breaker"></a>
 ## 4. failure_limit.py 如何把失败变成停止信号
 
-[源码](workflow/failure_limit.py) · [执行与恢复](../skills/run/SKILL.md) · [熔断与恢复测试](../tests/cases/test_m3_run.py)
+[源码](workflow/failure_limit.py) · [执行与恢复](../skills/run/SKILL.md) · [熔断与恢复测试](../tests/cases/test_failure_circuit_breaker.py)
 
 `EVENT` 是原始执行编号，如 `job-174`。一轮执行的日志副本必须沿用同一编号，真实重跑使用新编号。编号与指纹冲突时停止核实。主 Agent 在卡下维护单行 `  - 失败记录: job-174` 引用最新一次记录，不复制次数。重置成功后撤掉活动引用，历史日志另存。已知发生失败但没有原始计数时必须暂停。
 
@@ -390,7 +390,7 @@ CI 通过 `RAIL_GUARD_BASE` 指定完整基准提交，额外检查它与 `HEAD`
 <a id="validator"></a>
 ## 7. check_plugin.py 具体证明了什么
 
-[源码](checks/check_plugin.py) · [入口与安装测试](../tests/cases/test_m1_entry.py)
+[源码](checks/check_plugin.py) · [安装与插件测试](../tests/cases/test_install_and_plugin.py)
 
 从插件根目录运行 `python3 scripts/checks/check_plugin.py`。这是门禁第四项。它收集发现的问题，输出 `[PLUGIN-INVALID]` 和定位信息时返回 1，未发现问题返回 0。
 
@@ -483,4 +483,4 @@ bash scripts/checks/check_all.sh
 | `GUARD-BLOCKED` 后不清楚是哪套保护 | [差异保护表](#guard) | 根据 `[5/6]` 或 `rail check` 入口，定位插件测试或语言包，再读双层差异 |
 | 显示 `[skip]` 却返回 0 | [语言包分支](#packs)、授权状态 | 记录缺口。卡片要求该步骤时，补齐工具或前提后重新验证 |
 
-定位到具体模块后，可在插件根运行 `uv run pytest -q tests/cases/test_m3_run.py` 等对应测试，最后按[六项门禁](#gate)核对整体影响。
+定位到具体模块后，可在插件根运行 `uv run pytest -q tests/cases/test_task_dispatch.py` 等对应测试，最后按[六项门禁](#gate)核对整体影响。

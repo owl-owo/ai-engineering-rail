@@ -11,7 +11,7 @@
 | `language-packs/{cpp,py,ts}/` | 独立检查脚本、风险清单、语言模板 | 不注册顶层 Skill |
 | `scripts/` | [脚本手册](scripts/README.md) · `tools/` 安装与交付 · `workflow/` 任务执行 · `checks/` 护栏与验收 | **三端通用**；仅用标准库且须过 `mypy --strict` |
 | `.github/` | [持续集成](.github/workflows/ci.yml)与[自动发布](.github/workflows/release.yml) | [发布指南](doc/release.md) |
-| `tests/` | [测试大纲与规范](tests/AGENTS.md) · `cases/` 与 `ci/` | 确定性单测（0 Token）；严禁未授权删改既有断言 |
+| `tests/` | [测试规范](tests/AGENTS.md) · [人类可读测试大纲](tests/README.md) · `cases/` 与 `ci/` | 确定性单测（0 Token）；严禁未授权删改既有断言 |
 | `evals/` | [Skill / Agent 沙盒评测](evals/README.md)与[设计文档](doc/eval-harness.md) | 按需隔离运行，不进默认单测与常规 CI |
 | `kanban/BOARD.md` | 本轮分工和状态；方案见 PLAN.md，用例见 TEST.md | 动手前看当前卡片状态 |
 

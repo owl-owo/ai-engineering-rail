@@ -27,7 +27,7 @@ Where these guardrails conflict with upstream `skill-creator` defaults, **these 
    - Every `./` relative link inside a skill must resolve to an existing file;
    - Required workflow references (`skills/plan/references/handoff-artifacts.md` and `skills/run/references/{delegate,red-green,milestone}.md`) must exist and be non-empty;
    - Keep `owl-rail` zero-global-rule (never inject global always-on `rules/AGENTS.md` into unrelated repositories); project-level rules live only in opted-in business repos created via `rail init`.
-3. **Independent tool decoupling redline** (see [`tests/cases/test_m4_delivery.py`](../tests/cases/test_m4_delivery.py)):
+3. **Independent tool decoupling redline** (see [`tests/cases/test_install_and_plugin.py`](../tests/cases/test_install_and_plugin.py)):
    - `SKILL.md` for the 3 independent tools (`fix-bug`, `commit`, `review`) **must never contain** any of these internal coupling literals:
      `kanban/`, `BOARD.md`, `owl-rail`, `rail-plan`, `rail-run`, `任务卡`, `看板`, `原卡`, `按卡`, `卡号`, `CARD_ID`, `workflow/failure_limit`.
    - Describe downstream handoffs in generic engineering terms (e.g., "upstream caller", "independent code review") without coupling to internal workflow mechanics.
@@ -106,7 +106,7 @@ After `skill-creator` produces a draft, skip subjective wordsmithing and verify 
    ```bash
    bash scripts/checks/check_all.sh
    ```
-   Confirm `check_plugin.py`, decoupling tests (`test_m4_delivery.py`), and every Must-Keep invariant pass with zero regressions.
+   Confirm `check_plugin.py`, decoupling tests (`test_install_and_plugin.py`), and every Must-Keep invariant pass with zero regressions.
 2. **Diet & offloading pass**:
    - Confirm zero >150-char prose walls, zero workflow spoilers in `description`, zero CJK characters in runtime `skills/<name>/`, and zero banned coupling words;
    - Compare before/after footprint to ensure no unmotivated bloat.

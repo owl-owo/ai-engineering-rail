@@ -6,6 +6,8 @@ import subprocess
 import sys
 from pathlib import Path
 
+from cases.env.fixtures import UI_BOARD, UI_PLAN, UI_TEST
+
 ROOT = Path(__file__).resolve().parents[3]
 
 
@@ -31,8 +33,8 @@ def create_repo(tmp_path, monkeypatch):
 
 
 def example_files():
-    """Use the published PLAN, TEST and BOARD without a second set of fixtures."""
-    return re.findall(r"```markdown\n(.*?)\n```", (ROOT / "doc/plan.md").read_text(), re.S)
+    """Return standalone UI-v1 PLAN, TEST, and BOARD fixtures decoupled from doc/plan.md."""
+    return [UI_PLAN, UI_TEST, UI_BOARD]
 
 
 def run(repo, *args, success=True):

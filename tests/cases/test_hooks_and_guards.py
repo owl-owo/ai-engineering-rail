@@ -1,4 +1,4 @@
-"""Regression coverage for safety hooks and test edit protection."""
+"""守护 PreToolUse 安全钩子（check_tool.py）与测试差异防篡改规则（check_test_edits.py）。"""
 
 import pytest
 from scripts.checks import check_test_edits as guard_tests
@@ -16,11 +16,13 @@ from scripts.checks.check_tool import evaluate_tool_call
         "rm -rf /",
         "rm -rf ~",
         "rm -f ledger.db",
+        "rm -rf tests/foo",
+        "rm -f ./tests/test_sample.py",
         "ALLOW_TEST_MODIFY=1 true",
         "touch .rail-unlock",
     ],
 )
-def test_dangerous_commands(cmd):
+def test_dangerous_shell_commands_are_denied(cmd):
     for payload in (
         {"tool_name": "Bash", "tool_input": {"command": cmd}},
         {"toolCall": {"name": "run_command", "args": {"CommandLine": cmd}}},
@@ -34,7 +36,7 @@ def test_dangerous_commands(cmd):
     )
 
 
-def test_edits_respect_workspace_and_unlock(repo):
+def test_file_edits_respect_workspace_boundaries_and_unlock(repo):
     def edit(path, new="pass"):
         return evaluate_tool_call(
             {
@@ -58,7 +60,7 @@ def test_edits_respect_workspace_and_unlock(repo):
     assert edit(".rail-unlock") == "deny"
 
 
-def test_tool_and_diff_protection():
+def test_batch_edit_overwrite_and_diff_protection():
     for name, args in [
         ("edit_file", {"Edits": [{"Target": "assert x", "Replacement": "pass"}]}),
         ("write_file", {"Overwrite": True}),
