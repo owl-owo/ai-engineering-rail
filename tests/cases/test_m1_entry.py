@@ -12,7 +12,7 @@ from cases.env.helpers import ROOT
 
 INITIAL_TOOLS = {"init", "review", "commit", "prune"}
 TOOLS = INITIAL_TOOLS | {"fix-bug"}
-ENTRIES = {"rail-run": "run", **{f"rail-{n}": n for n in TOOLS}}
+ENTRIES = {"rail-plan": "plan", "rail-run": "run", **{f"rail-{n}": n for n in TOOLS}}
 HOSTS = (".claude", ".codex")
 
 
@@ -90,7 +90,7 @@ def test_m1_01_incomplete_workflow_leaves_existing_install_untouched(tmp_path):
     shutil.copy(ROOT / "scripts/tools/install.sh", src / "scripts/tools")
     shutil.copy(ROOT / "plugin.json", src)
     shutil.copytree(ROOT / "skills", src / "skills")
-    (src / "skills/run/references/run.md").write_text("")
+    (src / "skills/run/references/delegate.md").write_text("")
     managed = home / ".codex/skills/rail-run"
     managed.parent.mkdir(parents=True)
     managed.symlink_to(src / "skills/run")
@@ -100,7 +100,7 @@ def test_m1_01_incomplete_workflow_leaves_existing_install_untouched(tmp_path):
         capture_output=True,
         text=True,
     )
-    assert check.returncode != 0 and "run.md" in check.stderr
+    assert check.returncode != 0 and "delegate.md" in check.stderr
     assert managed.is_symlink() and list(managed.parent.iterdir()) == [managed]
     assert not (home / ".codex/AGENTS.md").exists()
 
@@ -134,17 +134,21 @@ def test_m1_01_retired_skill_cleanup_is_scoped(tmp_path, target, host, uninstall
     assert entry.read_text() == "personal"
 
 
-def test_m1_02_installed_entry_links_both_internal_guides(tmp_path):
+def test_m1_02_installed_entries_expose_plan_and_run_workflows(tmp_path):
     """Discovery only. Selecting a guide in a real conversation needs a host trial."""
     install(tmp_path, "--target", "codex")
     home = tmp_path / ".codex"
-    entry = home / "skills/rail-run"
-    assert "rail-run" in (home / "AGENTS.md").read_text()
-    for stage in ("plan", "run"):
-        ref = f"references/{stage}.md"
+    rules_text = (home / "AGENTS.md").read_text()
+    for stage, ref in (
+        ("plan", "references/handoff-artifacts.md"),
+        ("run", "references/delegate.md"),
+    ):
+        skill_name = f"rail-{stage}"
+        entry = home / "skills" / skill_name
+        assert skill_name in rules_text
+        assert entry.is_symlink()
         assert ref in (entry / "SKILL.md").read_text()
         assert (entry / ref).read_text().strip()
-        assert (home / "skills" / f"rail-{stage}").exists() == (stage == "run")
 
 
 def test_m1_03_review_does_not_claim_a_todo_or_start_an_executor(

@@ -26,7 +26,7 @@ Plan 从这个差别开始。主 Agent 先弄清用户的实际场景，再用�
 
 ### 1.2 从统一入口到计划交接
 
-按[目标架构](workflow.md#layout)，`rules/AGENTS.md` 引导主 Agent 找到 `skills/run/SKILL.md`。识别出用户正在规划新任务后，主 Agent 读取 `references/plan.md`。下文的 `references/` 都相对于这个 Skill 目录。
+按[目标架构](workflow.md#layout)，`rules/AGENTS.md` 引导主 Agent 在规划阶段使用 `skills/plan/SKILL.md`（`rail-plan`），并在获准落盘三份交接文件时按需读取 `skills/plan/references/handoff-artifacts.md`。
 
 ```mermaid
 flowchart TD
@@ -42,10 +42,10 @@ flowchart TD
 ```
 
 - **澄清与起草**　按需核对业务项目的 `AGENTS.md`、接口、实现和旧测试。方案有误就修订方案，预期有歧义再请用户判断。
-- **用例与分工**　设计用例时读 `references/qa.md`，拆卡时读 `references/card-template.md`。规划阶段不派单。
+- **用例与分工**　在 `rail-plan` 内用内置反例法（或可选 `owl-qa`）设计用例；获准保存三份文件与拆卡时读 `skills/plan/references/handoff-artifacts.md`。规划阶段不派单。
 - **评审与保存**　用户尚未答复时保留评审稿。收到修改意见后，只修订受影响的计划、用例和任务卡，再交给用户确认。获准保存且宿主允许写入后，同步并核对 `PLAN.md`、`TEST.md` 和 `BOARD.md`。
 
-虚线表示开发获批后的交接。只允许保存时，Plan 在核对完三份文件后结束。若用户同时授权开发，主 Agent 直接按 `references/run.md` 继续，无需用户再调用一个 Skill。换会话时见[恢复已有任务](workflow.md#resume)。
+虚线表示开发获批后的交接。只允许保存时，`rail-plan` 在核对完三份文件后结束。若用户同时授权开发，主 Agent 交接给 `rail-run`（`skills/run/SKILL.md`）继续执行。换会话时见[恢复已有任务](workflow.md#resume)。
 
 <a id="design"></a>
 
@@ -113,7 +113,7 @@ flowchart TD
 
 **如何设计用例**
 
-主 Agent 读取 `references/qa.md`，带入用户原话、澄清结论、项目限制、验收草案和可用的旧用例。优先使用当前会话已有的 `owl-qa`。先检查旧用例能否发现问题，能检出却漏跑的安排补验，缺判断条件的再提出新增或修订。
+主 Agent 在 `rail-plan` 中带入用户原话、澄清结论、项目限制、验收草案和可用的旧用例，使用内置反例法设计用例（当前会话已有 `owl-qa` 时可按需委托草案）。先检查旧用例能否发现问题，能检出却漏跑的安排补验，缺判断条件的再提出新增或修订。
 
 没有 `owl-qa` 时，主 Agent 使用同一参考文件里的内置提示词。
 
@@ -155,7 +155,7 @@ flowchart TD
 
 主 Agent 把计划拆成能分别验收的任务，写入看板草案。存在前置结果、不同权限或独立交付物时，再拆成多张卡。**Plan 阶段确定由谁通过什么方式执行。** 若批准的是一组候选，执行时只能在这个范围内选择具体模型。
 
-新建和调整卡片都要遵循同一套写法，因此把模板和注意事项集中在 `references/card-template.md`。其中给出标准格式、字段取值、填写示例和常见错误。卡片首行供看板解析，正文让接手人能判断完成与否。
+新建和调整卡片都要遵循同一套写法，因此把三份交接文件与拆卡模板集中在 `skills/plan/references/handoff-artifacts.md`。其中给出标准格式、字段取值、填写示例和常见错误。卡片首行供看板解析，正文让接手人能判断完成与否。
 
 ```text
 - **`<卡号>` <标题>** `[tier: medium | route: single | scope: dirA/,dirB/file.ts | depends: none]`
@@ -363,20 +363,19 @@ device-app/
 
 ### 4.2 主 Agent 在什么时候读哪些文件
 
-`rail-run` 是工作流唯一的公开 Skill。它的 `SKILL.md` 说明如何识别新任务、接续已有任务，以及何时加载各阶段说明。下表列出目标设计中与规划交接有关的文件。完整目录见[工作流目录设计](workflow.md#layout)。
+`rail-plan` 与 `rail-run` 是工作流的两个独立公开 Skill，分别承接只读规划/获准交接与获批执行/安全恢复。下表列出与规划交接及开工衔接有关的文件。完整目录见[工作流目录设计](workflow.md#layout)。
 
 | 主 Agent 正在做什么 | 按需读取 | 交给下一步的内容 |
 | --- | --- | --- |
-| 进入原生 Plan | `references/plan.md` | 目标、非目标、验收标准和方案草案 |
-| 用反例核对需求 | `references/qa.md` | 需要澄清的分歧和完整用例 |
-| 拆卡或调整分工 | `references/card-template.md` | 每张卡的范围、依赖、执行方式和验收责任 |
-| 准备开工或核实续做请求 | `references/run.md` | 对照三份文件和项目现场，确定可执行的批次或说明阻塞原因 |
+| 新需求澄清、盲区排查、反例用例与方案评审 | `skills/plan/SKILL.md` | 目标、非目标、验收标准、反例用例与方案草案 |
+| 获准保存三份交接文件与垂直拆卡 | `skills/plan/references/handoff-artifacts.md` | 通过 `check_plan.py` 校验的 `PLAN.md`、`TEST.md`、`BOARD.md` |
+| 准备开工或核实续做请求 | `skills/run/SKILL.md` | 对照三份文件和项目现场，确定可执行的批次或说明阻塞原因 |
 
 ### 4.3 宿主和业务项目各自决定什么
 
-宿主管理原生 `/plan` 的交互和写入权限。全局规则负责引导进入 `rail-run`，同时保留规划之外也适用的旧测试保护、失败熔断和危险操作限制。项目专项审批和验收命令由业务项目的 `AGENTS.md` 定义。
+宿主管理会话权限和原生 `/plan` 交互。全局规则负责按意图引导进入 `rail-plan` 或 `rail-run`，同时保留规划之外也适用的旧测试保护、失败熔断和危险操作限制。项目专项审批和验收命令由业务项目的 `AGENTS.md` 定义。
 
-各宿主能否按预期加载统一入口仍需验证。未自动加载时，可以在原生 Plan 中显式点名 `rail-run`。入口不可用时，说明缺口，仍可用宿主原生能力提供方案。普通问答、只读查看计划和发现已有看板都不会启动开发。
+各宿主能否按预期加载入口仍需验证。未自动加载时，可以直接显式点名 `rail-plan` 或 `rail-run`。入口不可用时，说明缺口，仍可用宿主原生能力提供只读方案。普通问答、只读查看计划和发现已有看板都不会启动开发。
 
 首次接入业务项目时，可在授权范围内用 [rail-init](../skills/init/SKILL.md) 补齐项目规则、初始看板与检查入口。它不会预先生成获批的方案或用例。已有项目进入原生 Plan 无需重复初始化。
 

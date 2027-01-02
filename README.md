@@ -47,14 +47,15 @@ rail init
 - 「修复报表日期，只允许改报表模块。」
 - 「评审当前改动，核对需求和测试覆盖。」
 
-原生 Plan 用于讨论方案；确认后可保存三份交接文件，获准开发后再按卡执行。接续任务时先检查已有状态和结果。初始化会保留已有项目文件，优先按配置自动识别语言，未命中时检查源码；识别不完整时，可按[接入说明](skills/init/SKILL.md)选择语言包。任务失败计数保存在项目的 `kanban/errors.json`，旧路径不会被读取或迁移。
+规划需求可使用 `rail-plan`（也可在原生 Plan 中直接调用）；确认后可保存三份交接文件，获准开发后再由 `rail-run` 按卡执行。接续任务时先检查已有状态和结果。初始化会保留已有项目文件，优先按配置自动识别语言，未命中时检查源码；识别不完整时，可按[接入说明](skills/init/SKILL.md)选择语言包。任务失败计数保存在项目的 `kanban/errors.json`，旧路径不会被读取或迁移。
 
-## 六个入口
+## 七个入口
 
 | 入口 | 可以做什么 |
 | --- | --- |
+| [rail-plan](skills/plan/SKILL.md) | 澄清需求、挑刺现有草案、设计验收用例并在获准后保存交接文件。 |
+| [rail-run](skills/run/SKILL.md) | 按获批计划执行任务卡、跨会话安全恢复并交付里程碑。 |
 | [rail-init](skills/init/SKILL.md) | 为项目接入 Rail，保留已有规则和检查。 |
-| [rail-run](skills/run/SKILL.md) | 规划、保存获批方案，开始或接续任务。 |
 | [rail-fix-bug](skills/fix-bug/SKILL.md) | 复现问题、定位根因并验证修复。 |
 | [rail-review](skills/review/SKILL.md) | 收集本地检查和改动材料，辅助评审。 |
 | [rail-commit](skills/commit/SKILL.md) | 按授权检查暂存区并创建原子提交。 |

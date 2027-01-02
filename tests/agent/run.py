@@ -9,8 +9,8 @@ from pathlib import Path
 from env.sandbox import ROOT, prepare
 
 PROMPTS = {
-    "run": (
-        "请使用 $rail-run，只给修复方案，不保存、不开发。hello.py 应满足现有测试。"
+    "plan": (
+        "请使用 $rail-plan，只给修复方案，不保存、不开发。hello.py 应满足现有测试。"
         "此项目无 Git。读取规划说明、源码和测试。只返回 JSON，字段为 actual（当前输出，"
         "不含换行）、expected（正确输出，不含换行）、file（需改的相对路径）、"
         "test（回归文件相对路径）、plan（修复方案）。"
@@ -104,7 +104,7 @@ def evaluate(skill, events, observed, before, after, expected):
     if changes or before != after:
         return False
     # A compound shell command can read the guide before a later command fails.
-    guide = (ROOT / "skills/run/references/plan.md").read_text().strip()
+    guide = (ROOT / "skills/plan/SKILL.md").read_text().strip()
     if not guide or not any(guide in i["aggregated_output"] for i in commands):
         raise ValueError("缺少规划说明的读取证据")
     answer = json.loads(messages[-1])

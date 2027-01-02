@@ -321,6 +321,7 @@ def test_m4_04_independent_tools_do_not_require_dispatch_context(repo):
             "kanban/",
             "BOARD.md",
             "owl-rail",
+            "rail-plan",
             "rail-run",
             "任务卡",
             "看板",

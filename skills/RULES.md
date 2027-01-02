@@ -23,13 +23,13 @@ Where these guardrails conflict with upstream `skill-creator` defaults, **these 
    - Use only standard YAML `name` and `description` in frontmatter (no host-specific `allowed-tools`, `hooks`, or macro preprocessors);
    - Runtime helper scripts must use **Python 3 standard library only** (zero third-party dependencies) and pass `mypy --strict`.
 2. **Plugin manifest and link validation** (see [`scripts/checks/check_plugin.py`](../scripts/checks/check_plugin.py)):
-   - `name` must be lowercase kebab-case matching the exact 6 registered entries: `rail-run`, `rail-init`, `rail-fix-bug`, `rail-review`, `rail-commit`, `rail-prune`;
+   - `name` must be lowercase kebab-case matching the exact 7 registered entries: `rail-plan`, `rail-run`, `rail-init`, `rail-fix-bug`, `rail-review`, `rail-commit`, `rail-prune`;
    - Every `./` relative link inside a skill must resolve to an existing file;
-   - All 8 stage references under `skills/run/references/` (`plan`, `run`, `qa`, `card-template`, `delegate`, `milestone`, `parallel`, `red-green`) must exist and be non-empty;
+   - Required workflow references (`skills/plan/references/handoff-artifacts.md` and `skills/run/references/{delegate,red-green,milestone}.md`) must exist and be non-empty;
    - Keep [`rules/AGENTS.md`](../rules/AGENTS.md) strictly `<= 40` lines and `<= 24 KB`; never promote single-skill details into global rules.
 3. **Independent tool decoupling redline** (see [`tests/cases/test_m4_delivery.py`](../tests/cases/test_m4_delivery.py)):
    - `SKILL.md` for the 4 independent tools (`fix-bug`, `commit`, `review`, `prune`) **must never contain** any of these internal coupling literals:
-     `kanban/`, `BOARD.md`, `owl-rail`, `rail-run`, `任务卡`, `看板`, `原卡`, `按卡`, `卡号`, `CARD_ID`, `workflow/failure_limit`.
+     `kanban/`, `BOARD.md`, `owl-rail`, `rail-plan`, `rail-run`, `任务卡`, `看板`, `原卡`, `按卡`, `卡号`, `CARD_ID`, `workflow/failure_limit`.
    - Describe downstream handoffs in generic engineering terms (e.g., "upstream caller", "independent code review") without coupling to internal workflow mechanics.
 4. **Language separation and safety lock**:
    - Runtime files under `skills/<name>/` (`description`, `SKILL.md` body, and `references/`) must be **pure English**, instructing the agent to reply in the user's language (`Always reply in the user's language`);

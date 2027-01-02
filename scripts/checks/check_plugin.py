@@ -197,24 +197,21 @@ def validate_plugin(plugin_dir: Path) -> list[str]:
                     if not target.exists():
                         errors.append(f"{doc_rel}: 相对路径链接不存在 -> {match.group(1)}")
 
-        workflow = skills_dir / "run"
-        for stage in (
-            "plan",
-            "run",
-            "qa",
-            "card-template",
-            "delegate",
-            "milestone",
-            "parallel",
-            "red-green",
-        ):
-            ref = workflow / "references" / f"{stage}.md"
+        required_refs = (
+            ("plan", "handoff-artifacts"),
+            ("run", "delegate"),
+            ("run", "red-green"),
+            ("run", "milestone"),
+        )
+        for skill_dir, stage in required_refs:
+            ref = skills_dir / skill_dir / "references" / f"{stage}.md"
             if not ref.is_file() or not ref.read_text(encoding="utf-8").strip():
-                errors.append(f"Missing workflow reference: {ref.name}")
+                errors.append(f"Missing workflow reference: {skill_dir}/references/{ref.name}")
         expected = {
+            "rail-plan",
+            "rail-run",
             "rail-init",
             "rail-fix-bug",
-            "rail-run",
             "rail-review",
             "rail-commit",
             "rail-prune",

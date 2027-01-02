@@ -25,13 +25,13 @@
    - Frontmatter 仅使用标准 YAML `name` 与 `description`，不引入单宿主专有字段（如 `allowed-tools`、`hooks` 或宏模板）；
    - 运行时脚本仅用 **Python 3 标准库**（零第三方依赖）且须通过 `mypy --strict`。
 2. **插件清单与链接校验**（见 [`scripts/checks/check_plugin.py`](../../scripts/checks/check_plugin.py)）：
-   - `name` 须为小写连字符且与 6 个注册入口精确一致：`rail-run`、`rail-init`、`rail-fix-bug`、`rail-review`、`rail-commit`、`rail-prune`；
+   - `name` 须为小写连字符且与 7 个注册入口精确一致：`rail-plan`、`rail-run`、`rail-init`、`rail-fix-bug`、`rail-review`、`rail-commit`、`rail-prune`；
    - Skill 内每条 `./` 相对链接必须指向真实存在的文件；
-   - `skills/run/references/` 下 8 份阶段文件（`plan`、`run`、`qa`、`card-template`、`delegate`、`milestone`、`parallel`、`red-green`）必须存在且非空；
+   - 必需工作流参考文件（`skills/plan/references/handoff-artifacts.md` 与 `skills/run/references/{delegate,red-green,milestone}.md`）必须存在且非空；
    - 全局规则 [`rules/AGENTS.md`](../../rules/AGENTS.md) 严控 `≤ 40 行` 且 `≤ 24 KB`，单 Skill 细节不得上浮。
 3. **独立工具解耦红线**（见 [`tests/cases/test_m4_delivery.py`](../../tests/cases/test_m4_delivery.py)）：
    - 4 个独立工具（`fix-bug`、`commit`、`review`、`prune`）的 `SKILL.md` **严禁出现**以下内部耦合词：
-     `kanban/`、`BOARD.md`、`owl-rail`、`rail-run`、`任务卡`、`看板`、`原卡`、`按卡`、`卡号`、`CARD_ID`、`workflow/failure_limit`。
+     `kanban/`、`BOARD.md`、`owl-rail`、`rail-plan`、`rail-run`、`任务卡`、`看板`、`原卡`、`按卡`、`卡号`、`CARD_ID`、`workflow/failure_limit`。
    - 描述下游交接时使用通用工程术语（如“上游调用方”“独立代码审查”），不耦合内部工作流机制。
 4. **语种分离与安全锁**：
    - 运行时 `skills/<name>/`（`description`、正文与 `references/`）统一使用**纯英文**，并在正文要求按用户提问语种回复（`Always reply in the user's language`）；

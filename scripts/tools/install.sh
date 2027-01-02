@@ -105,7 +105,7 @@ unlink_dir() {
   fi
 }
 
-SKILLS=(run init fix-bug review commit prune)
+SKILLS=(plan run init fix-bug review commit prune)
 
 skill_entry() {
   echo "rail-$1"
@@ -290,8 +290,12 @@ install_rail_cli() {
 
 # Check the whole upgrade before exposing rules that require the new entries.
 if [[ "$UNINSTALL" -eq 0 ]]; then
-  for stage in plan run qa card-template delegate milestone parallel red-green; do
-    ref="$REPO_DIR/skills/run/references/$stage.md"
+  for rel in \
+    plan/references/handoff-artifacts.md \
+    run/references/delegate.md \
+    run/references/red-green.md \
+    run/references/milestone.md; do
+    ref="$REPO_DIR/skills/$rel"
     [[ -s "$ref" ]] || { echo "Missing $ref" >&2; exit 1; }
   done
   for name in "${SKILLS[@]}"; do

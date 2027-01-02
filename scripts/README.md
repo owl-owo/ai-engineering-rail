@@ -65,7 +65,7 @@ flowchart TD
 | --- | --- | --- |
 | 首次安装、升级或卸载 | 用户运行安装命令 | [install.sh](#install) 连接或清理选定宿主中的规则、Skill、钩子与 CLI。它操作的是宿主安装位置，不是业务项目的任务看板。 |
 | 项目需要接入 Rail | 用户或主 Agent 在业务项目运行 `rail init` | [bin/rail](../bin/rail) 调用 [cli.py](#cli)，按检测到的语言补充缺失的接入文件。已有项目文件和检查入口需核对并保留。 |
-| 用户提出需求 | 主 Agent 读取 `rail-run` 的规划说明 | 主 Agent 调查、设计方案和验收用例；此时不因进入 Plan 就自动运行脚本或开始开发。 |
+| 用户提出需求 | 主 Agent 使用 `rail-plan` | 主 Agent 调查、设计方案和验收用例；此时不因规划就自动运行脚本或开始开发。 |
 | 用户允许保存方案 | 主 Agent 保存并回读 PLAN、TEST、BOARD | 调用 [check_plan.py](workflow/check_plan.py) 核对版本、标准、用例与卡片关联。它通过 [read_board.py](workflow/read_board.py) 解析看板；检查通过不代表获得开发授权。只授权保存时在此停止。 |
 | 获准开发，准备新卡或恢复在途卡 | 主 Agent 指定完整批次或恢复卡号 | [check_tasks.py](#route) 检查状态、依赖、范围冲突和失败状态；有三份交接文件时还会复查交接。新卡与恢复卡的检查方式不同。脚本通过后，主 Agent 仍需核对共享资源、权限和已有派发结果。 |
 | 执行过程中调用受保护工具 | 宿主发出匹配的 PreToolUse 事件 | 如果宿主已安装并启用对应钩子，[check_tool.py](#hook) 读取请求，返回允许、询问或拒绝决定；是否执行由宿主处理。Codex 的当前安装路径不注册此钩子。 |
@@ -109,7 +109,7 @@ flowchart LR
 | --- | --- | --- | --- |
 | 宿主找不到 Skill、安装链接异常 | [install.sh](#install) | 人执行安装或升级 | 写入宿主配置、软链接 |
 | `rail init / format / check / review` | [cli.py](#cli) | [bin/rail](../bin/rail)，常见于 rail-init 和 rail-review | 选择语言包，生成项目文件、运行工具或输出评审包 |
-| 交接版本、用例或依赖不一致 | [check_plan.py](#route) | rail-run 保存或开工前 | 只读核对三份交接文件 |
+| 交接版本、用例或依赖不一致 | [check_plan.py](#route) | rail-plan 保存后或 rail-run 开工前 | 只读核对三份交接文件 |
 | `unmet dependency`、`scope conflict` | [check_tasks.py](#route) | rail-run 派发前 | 只读看板、路径和熔断状态 |
 | 连续重试、状态没恢复 | [failure_limit.py](#breaker) | rail-run 主执行者或带卡号的门禁 | 写本地计数，熔断时尝试移动卡片 |
 | 编辑前弹出确认或被拒绝 | [check_tool.py](#hook) | 宿主 PreToolUse 事件 | 读取请求，向宿主返回 JSON 决策 |
@@ -117,7 +117,7 @@ flowchart LR
 | 第四关出现 `PLUGIN-INVALID` | [check_plugin.py](#validator) | 插件自身门禁 | 读取清单、规则和资源，实际调用钩子命令 |
 | `[1/6]` 到 `[6/6]`、CI 失败 | [check_all.sh](#gate) | 插件开发者、CI，或在本仓库使用 rail-run / rail-commit | 执行插件验收，指定卡号时管理该卡计数 |
 
-还可以直接查[语言包执行顺序](#packs)、[体检与消融](#prune)、[排障速查](#troubleshooting)。工作流入口为 `rail-run`，独立工具带 `rail-` 前缀。没有 `rail-run.py` 或 `rail-commit.py`，这两个流程由宿主读说明后组合命令。
+还可以直接查[语言包执行顺序](#packs)、[体检与消融](#prune)、[排障速查](#troubleshooting)。工作流入口为 `rail-plan` 与 `rail-run`，独立工具带 `rail-` 前缀。没有 `rail-run.py` 或 `rail-commit.py`，这些流程由宿主读说明后组合命令。
 
 ## 先确认命令在哪个目录工作
 
@@ -145,7 +145,7 @@ bash "$RAIL_ROOT/bin/rail" --help
 
 [源码](tools/install.sh) · [安装测试](../tests/cases/test_m1_entry.py) · [两种清单](../plugin.json)与[Claude Code 清单](../.claude-plugin/plugin.json)
 
-`rail-init` 负责业务项目。要让宿主先发现这六个 Skill，安装器完成的是另一次、作用于用户目录的操作。
+`rail-init` 负责业务项目。要让宿主先发现这七个 Skill，安装器完成的是另一次、作用于用户目录的操作。
 
 ```bash
 bash scripts/tools/install.sh --help
@@ -162,13 +162,13 @@ bash scripts/tools/install.sh --target codex --uninstall
 | 目标 | 安装或升级时 | 卸载时 |
 | --- | --- | --- |
 | Antigravity | `~/.gemini/config/plugins/owl-rail` 链到插件根目录，随包提供 [hooks.json](../hooks.json) | 移除指向该源码路径的插件链接 |
-| Claude Code | `~/.claude/rules/owl-rail.md` 链到 [rules/AGENTS.md](../rules/AGENTS.md)，`~/.claude/skills/` 链到 rail-run 和五个独立工具。在 `~/.claude/settings.json` 中注册 PreToolUse 钩子 | 仅移除本安装路径的规则链接、Skill 链接和匹配的单命令钩子，保留个人规则 |
-| Codex | `~/.codex/skills/` 链到 rail-run 和五个独立工具。将 [rules/AGENTS.md](../rules/AGENTS.md) 内容复制到 `~/.codex/AGENTS.md` 的起止标记之间 | 移除匹配链接及标记区块。此路径没有安装 PreToolUse |
+| Claude Code | `~/.claude/rules/owl-rail.md` 链到 [rules/AGENTS.md](../rules/AGENTS.md)，`~/.claude/skills/` 链到 rail-plan、rail-run 和五个独立工具。在 `~/.claude/settings.json` 中注册 PreToolUse 钩子 | 仅移除本安装路径的规则链接、Skill 链接和匹配的单命令钩子，保留个人规则 |
+| Codex | `~/.codex/skills/` 链到 rail-plan、rail-run 和五个独立工具。将 [rules/AGENTS.md](../rules/AGENTS.md) 内容复制到 `~/.codex/AGENTS.md` 的起止标记之间 | 移除匹配链接及标记区块。此路径没有安装 PreToolUse |
 | 共享 CLI | `~/.local/bin/rail` 链到 [bin/rail](../bin/rail) | **单端卸载也会尝试移除共享 CLI 链接**。若其他端还要使用，从同一源码路径为保留端重新运行安装器 |
 
 安装和卸载只管理当前品牌。旧品牌的插件链接、规则和标记块不再自动迁移，仍有旧安装时先用对应版本卸载。
 
-安装前会逐个检查六个 Skill 入口文件和选中宿主的 Skill 同名链接。发现外部链接就停止，保留用户原链接。升级或卸载时仅清理指向本安装目录的旧入口链接，其他来源的同名链接保留。升级后在新会话核实规则、入口和实际调用。
+安装前会逐个检查七个 Skill 入口文件和选中宿主的 Skill 同名链接。发现外部链接就停止，保留用户原链接。升级或卸载时仅清理指向本安装目录的旧入口链接，其他来源的同名链接保留。升级后在新会话核实规则、入口和实际调用。
 
 **维护时注意**　`link_dir` 和 `unlink_dir` 比较的是 `readlink` 返回的目标字符串。其他来源的链接不会被接管，真实文件也不会被覆盖为链接。`sync_skills` 会清理指向本安装路径的语言专项 Skill 链接。移动源码目录前需考虑现有链接和钩子里的绝对路径。`settings.json.bak` 是单份备份，多次操作可能更新它。安装器不负责删除项目里已经生成的 Makefile 和规则链接。
 
@@ -177,7 +177,7 @@ bash scripts/tools/install.sh --target codex --uninstall
 
 [Claude Code 用户级规则](https://code.claude.com/docs/en/memory)适用于这台机器上使用该配置的各个项目。Rail 使用默认目录 `~/.claude/`。如果你自定义了 `CLAUDE_CONFIG_DIR`，请核对实际配置目录，当前安装器只写默认位置。
 
-1. 在插件仓库根目录运行 `bash scripts/tools/install.sh --target claude-code`。安装器会同步规则链接、六个 Skill 和钩子。升级时会将同一源码目录下的旧单命令钩子迁移到 `scripts/checks/check_tool.py`，保留其他来源的钩子。
+1. 在插件仓库根目录运行 `bash scripts/tools/install.sh --target claude-code`。安装器会同步规则链接、七个 Skill 和钩子。升级时会将同一源码目录下的旧单命令钩子迁移到 `scripts/checks/check_tool.py`，保留其他来源的钩子。
 2. 用 `readlink ~/.claude/rules/owl-rail.md` 核对目标。它应指向当前检出目录中的 `rules/AGENTS.md`。这份规则没有路径限制，适用于整个会话。以后在同一路径更新源文件，启动新会话即可读取，无须再复制到 `CLAUDE.md`。
 3. 在另一个项目启动 Claude Code，运行 `/context all`，查看 Memory files 中是否有 Rail 的规则。宿主可能显示解析后的源路径。排查时也可查看 [InstructionsLoaded 事件](https://code.claude.com/docs/en/hooks#instructionsloaded)，预期 `memory_type` 为 `User`、`load_reason` 为 `session_start`。Skill 出现在列表里只能证明 Skill 已被发现。
 4. 从同一检出目录运行 `bash scripts/tools/install.sh --target claude-code --uninstall` 卸载。即使规则源已丢失，只要链接仍指向本安装路径，安装器也会清理它。个人 `CLAUDE.md` 和其他规则会保留。请留意上表中的共享 CLI 行为。
@@ -189,7 +189,7 @@ bash scripts/tools/install.sh --target codex --uninstall
 
 [源码](tools/cli.py) · [初始化与交付测试](../tests/cases/test_m4_delivery.py) · [独立评审测试](../tests/cases/test_m1_entry.py)
 
-对应 [rail-init](../skills/init/SKILL.md) 和 [rail-review](../skills/review/SKILL.md)。[rail-run](../skills/run/references/run.md) 与 [rail-commit](../skills/commit/SKILL.md) 根据项目验收要求使用这些结果。CLI 不读取卡片、选择模型、决定提交或自动记录失败。
+对应 [rail-init](../skills/init/SKILL.md) 和 [rail-review](../skills/review/SKILL.md)。[rail-run](../skills/run/SKILL.md) 与 [rail-commit](../skills/commit/SKILL.md) 根据项目验收要求使用这些结果。CLI 不读取卡片、选择模型、决定提交或自动记录失败。
 
 ```mermaid
 flowchart TD
@@ -267,7 +267,7 @@ bash "$RAIL_ROOT/bin/rail" --cwd "$PROJECT" review --staged
 <a id="route"></a>
 ## 3. 从方案交接到任务开工
 
-[方案检查](workflow/check_plan.py) · [看板解析](workflow/read_board.py) · [任务检查](workflow/check_tasks.py) · [rail-run](../skills/run/references/run.md) · [调度测试](../tests/cases/test_m3_run.py) · [执行者测试](../tests/cases/test_m4_delivery.py) · [卡片和并发约定](../skills/run/references/parallel.md)
+[方案检查](workflow/check_plan.py) · [看板解析](workflow/read_board.py) · [任务检查](workflow/check_tasks.py) · [rail-run](../skills/run/SKILL.md) · [调度测试](../tests/cases/test_m3_run.py) · [执行者测试](../tests/cases/test_m4_delivery.py)
 
 例如，任务 B 依赖 A。交接时先确认 A 在看板上，并检查依赖是否成环。即使 A 还在 Todo，方案也可以成立。等到准备执行 B 时，A 必须已经进入 Done。
 
@@ -299,7 +299,7 @@ python3 "$RAIL_ROOT/scripts/workflow/check_tasks.py" --project-dir "$PROJECT" --
 
 这里 `WEB-02` 默认由主 Agent 执行，`API-02` 交给宿主原生子 Agent。先传入完整批次，不能先过滤主 Agent 的卡。活动卡省略 `executor` 时默认为 `main`，显式填写只接受 `main`、`native` 或 `owl-delegate`。空值、拼写错误、旧草案值 `subagent` 会报 `invalid executor`，重复声明会报 `duplicate executor`，即使两次值相同也拒绝。
 
-脚本只检查交接结构、字段、计数状态和批次，不检测 Skill、查路由表或派单。通过校验后，宿主按 [rail-run](../skills/run/references/run.md) 和已批准的文件及权限执行。只有外部委派卡会使用 owl-delegate。
+脚本只检查交接结构、字段、计数状态和批次，不检测 Skill、查路由表或派单。通过校验后，宿主按 [rail-run](../skills/run/SKILL.md) 和已批准的文件及权限执行。只有外部委派卡会使用 owl-delegate。
 
 **源码阅读顺序**
 
@@ -314,7 +314,7 @@ python3 "$RAIL_ROOT/scripts/workflow/check_tasks.py" --project-dir "$PROJECT" --
 <a id="breaker"></a>
 ## 4. failure_limit.py 如何把失败变成停止信号
 
-[源码](workflow/failure_limit.py) · [执行与恢复](../skills/run/references/run.md) · [熔断与恢复测试](../tests/cases/test_m3_run.py)
+[源码](workflow/failure_limit.py) · [执行与恢复](../skills/run/SKILL.md) · [熔断与恢复测试](../tests/cases/test_m3_run.py)
 
 `EVENT` 是原始执行编号，如 `job-174`。一轮执行的日志副本必须沿用同一编号，真实重跑使用新编号。编号与指纹冲突时停止核实。主 Agent 在卡下维护单行 `  - 失败记录: job-174` 引用最新一次记录，不复制次数。重置成功后撤掉活动引用，历史日志另存。已知发生失败但没有原始计数时必须暂停。
 
@@ -329,7 +329,7 @@ python3 "$RAIL_ROOT/scripts/workflow/check_tasks.py" --project-dir "$PROJECT" --
 )
 ```
 
-只有[工作流](../skills/run/references/run.md)负责将失败与原任务关联并调用计数器。[独立修复](../skills/fix-bug/SKILL.md)只返回诊断和验证证据。中间门禁清除继承的 `CARD_ID`，不传 `--card`，避免其他验收未过就清零。
+只有[工作流](../skills/run/SKILL.md)负责将失败与原任务关联并调用计数器。[独立修复](../skills/fix-bug/SKILL.md)只返回诊断和验证证据。中间门禁清除继承的 `CARD_ID`，不传 `--card`，避免其他验收未过就清零。
 
 **从日志到状态**
 
@@ -411,10 +411,10 @@ CI 通过 `RAIL_GUARD_BASE` 指定完整基准提交，额外检查它与 `HEAD`
 | 两份插件清单 | 文件存在、JSON 可解析、有非空 name | 两端版本一致、实际宿主可发现 |
 | 根级 `hooks.json` | 检查结构，并在插件根目录用模拟的 `echo ok` 请求运行配置中的命令，检查退出码 | 宿主是否发出事件以及 allow / ask / deny 是否符合预期 |
 | `rules/AGENTS.md` | 不超过 40 行且不超过 24,000 字节 | 规则是否有效、是否重复 |
-| `skills/*/SKILL.md` | 简化解析 frontmatter，名称格式、唯一性、精确六个名称、非空描述、匹配的 `./` 相对资源链接 | 完整 YAML 语法、所有跨目录文档链接和 Skill 触发质量 |
+| `skills/*/SKILL.md` | 简化解析 frontmatter，名称格式、唯一性、精确七个名称、非空描述、匹配的 `./` 相对资源链接 | 完整 YAML 语法、所有跨目录文档链接和 Skill 触发质量 |
 | 语言包 | 内置三包及其他发现的包具备非空 `runner.py`、`checklist.md`、`resources/Makefile.tpl` | runner 运行结果、工具缺失时的行为、混合语言场景 |
 
-这里会真实执行来自钩子配置的命令。检查陌生分支前先看配置变化。新增一种语言通常不需要改六个 Skill 的固定集合。若要改变核心 Skill 集合，必须同步安装器、校验器和测试预期。
+这里会真实执行来自钩子配置的命令。检查陌生分支前先看配置变化。新增一种语言通常不需要改七个 Skill 的固定集合。若要改变核心 Skill 集合，必须同步安装器、校验器和测试预期。
 
 <a id="gate"></a>
 ## 8. check_all.sh 如何验收 Rail 自身

@@ -2,9 +2,9 @@
 
 **用户决定做什么、怎样算做对、允许做到哪一步。主 Agent 负责把任务做完并拿出证据。** 即使把其中一张卡交给其他执行者，主 Agent 仍要按用户确认的用例验收。
 
-本文沿用 [Plan 的启动页面案例](plan.md#deliverables)，说明 `rail-run` 如何用一个入口串起 Plan 和 Run。主 Agent 负责组织这两个阶段，用户无需记住内部文件名，也无需另找一个 Agent 管理流程。
+本文沿用 [Plan 的启动页面案例](plan.md#deliverables)，说明 `rail-plan` 与 `rail-run` 如何分别承接规划交接和按卡执行。主 Agent 负责组织这两个阶段，用户无需记住内部文件名，也无需另找一个 Agent 管理流程。
 
-**实现现状**　[全局规则](../rules/AGENTS.md)引导主 Agent 进入 [rail-run](../skills/run/SKILL.md)。[规划](../skills/run/references/plan.md)和[执行](../skills/run/references/run.md)按需加载。三份文件通过[交接检查](../scripts/workflow/check_plan.py)核对编号、覆盖与依赖，业务语义和授权由主 Agent 核实。
+**实现现状**　[全局规则](../rules/AGENTS.md)按阶段将主 Agent 路由到 [rail-plan](../skills/plan/SKILL.md)（规划与获准保存）和 [rail-run](../skills/run/SKILL.md)（获批开工、恢复与交付）。三份文件通过[交接检查](../scripts/workflow/check_plan.py)核对编号、覆盖与依赖，业务语义和授权由主 Agent 核实。
 
 [启动与恢复](#resume) · [执行案例](#case) · [状态与证据来源](#sources) · [异常处理](#exceptions) · [Skill 分工](#skills) · [目录设计](#layout) · [脚本目录](#scripts) · [优点与风险](#risks)
 
@@ -12,7 +12,7 @@
 
 ```mermaid
 flowchart TD
-    A["原生 Plan"] --> B["rail-run 拟定方案<br/>和验收用例"]
+    A["新需求 / 原生 Plan"] --> B["rail-plan 拟定方案<br/>和验收用例"]
     B --> C{"用户授权范围"}
     C -->|只要方案或文档| D["按授权交付"]
     C -->|保存并开发| E["保存并核对文档"]
@@ -26,13 +26,13 @@ flowchart TD
 
 ### 新任务怎样启动，旧任务怎样继续
 
-`rail-run` 根据用户当前的意图和已确认的授权选择阶段。图中画的是一次新任务。恢复任务时，主 Agent 从原来的交接记录继续。
+`rail-plan` 与 `rail-run` 根据用户当前的意图和已确认的授权分工承接两个阶段。图中画的是一次新任务。恢复任务时，主 Agent 通过 `rail-run` 从原来的交接记录继续。
 
-| 用户当前的请求 | 主 Agent 通过统一入口做什么 |
+| 用户当前的请求 | 主 Agent 经对应入口做什么 |
 | --- | --- |
-| 进入原生 Plan，提出新需求 | 读 `references/plan.md`，澄清目标、设计用例并拟定分工 |
-| 「确认，保存后开始开发」 | 保存并核对计划、用例和看板，读 `references/run.md`，检查开工条件 |
-| 新会话中说「继续昨天批准的 UI-02」 | 读 `references/run.md`，核对原授权、依赖、在途工作和失败记录。满足条件后从原卡继续，沿用原分工和计数 |
+| 提出新需求或进入原生 Plan | 使用 `rail-plan`，澄清目标、设计反例用例并拟定分工，不改业务代码 |
+| 「确认，保存后开始开发」 | 由 `rail-plan` 读 `references/handoff-artifacts.md` 保存并核对三份文件，交接给 `rail-run` 检查开工条件 |
+| 新会话中说「继续昨天批准的 UI-02」 | 使用 `rail-run`，核对原授权、依赖、在途工作和失败记录。满足条件后从原卡继续，沿用原分工和计数 |
 | 「看看昨天的计划做到了哪一步」 | 只汇报进度。即使有 Todo 卡，也不会认领或派发 |
 | 普通编程问答，或仅在项目中发现看板 | 不启动工作流。用户明确点名的独立工具可单独使用 |
 
@@ -44,7 +44,7 @@ flowchart TD
 
 | 阶段 | 谁做决定 | 读什么、调用什么、得到什么 |
 | --- | --- | --- |
-| 规划 | 主 Agent 起草，用户确认 | 按[规划设计](plan.md#calls)，`rail-run` 引导主 Agent 读取 Plan 阶段说明。主 Agent 优先借助 `owl-qa` 设计用例，缺少时用内置提示，再按验收结果拆卡 |
+| 规划 | 主 Agent 起草，用户确认 | 按[规划设计](plan.md#calls)，主 Agent 使用 `rail-plan` 澄清并起草方案与反例用例（可选借助 `owl-qa`），获准保存时再读 `references/handoff-artifacts.md` 写三份文件并校验 |
 | 交接 | 主 Agent 核对授权和项目规则 | 用 [check_plan.py](../scripts/workflow/check_plan.py) 按卡号和验收标准核对业务项目的 [PLAN.md](plan.md#plan)、[TEST.md](plan.md#test) 和 [BOARD.md](plan.md#board)，确认交接文件关联完整 |
 | 选卡 | 主 Agent 按计划已定的分工和依赖选择本批卡号 | [check_tasks.py](../scripts/workflow/check_tasks.py) 用 `--cards` 检查状态、依赖和路径冲突。主 Agent 复核共享资源、交接记录和熔断状态。新卡先认领，进行中的卡先查原执行结果 |
 | 执行 | 主 Agent 按原卡的 `executor` 分工 | `main` 或省略时自己做，`native` 交给宿主原生子 Agent，`owl-delegate` 按 `references/delegate.md` 通过外部 Skill 委派。成果交回主 Agent |
@@ -171,11 +171,12 @@ Plan 阶段确定方案、用例和任务分工，分别落在三份文件里。
 
 ## 6. Rail 有哪些 Skill
 
-Rail 有 **1 个主工作流 Skill 和 5 个独立工具 Skill**。只有 `rail-run` 负责选择 Plan 或 Run。两个阶段的说明随入口安装，按需读取，不单独注册。用户可以直接使用独立工具，例如只请 AI 评审已有改动。
+Rail 有 **2 个工作流 Skill（`rail-plan`、`rail-run`）和 5 个独立工具 Skill**。`rail-plan` 只做只读规划、草案挑刺与获准落盘交接，`rail-run` 只做获批开工、跨会话恢复与里程碑交付；用户也可以直接使用独立工具，例如只请 AI 评审已有改动。
 
 | Skill | 什么时候用 | 负责到哪里 |
 | --- | --- | --- |
-| `rail-run` | 新建计划、获批开工或明确要求接续已有任务 | 引导主 Agent 选择阶段，组织规划、执行、验收与交付 |
+| [rail-plan](../skills/plan/SKILL.md) | 新需求规划、审阅方案草案或获准保存 `kanban/` 交接文档 | 澄清目标、盲区排查、反例用例、垂直拆卡与三份交接文件校验（绝不开工） |
+| [rail-run](../skills/run/SKILL.md) | 获批开工执行、跨会话续做已批准任务或里程碑交付 | 批次核验、按路由执行/委派、熔断记账、逐卡验收与交付复盘 |
 | [rail-init](../skills/init/SKILL.md) | 首次接入业务项目 | 识别语言和现有检查，补齐缺少的项目规则、看板与命令入口 |
 | [rail-fix-bug](../skills/fix-bug/SKILL.md) | 确认缺陷且获准修复 | 复现、定位根因、核查同类路径、修复并验证回归 |
 | [rail-review](../skills/review/SKILL.md) | 需要评审改动 | 收集检查结果和差异，判断是否符合需求，列出问题及未覆盖范围 |
@@ -190,22 +191,21 @@ Rail 有 **1 个主工作流 Skill 和 5 个独立工具 Skill**。只有 `rail-
 
 ### Rail 插件仓库
 
-下图列出当前目录。`skills/run/SKILL.md` 只说明入口条件、阶段选择和需要读取的文件。`references/` 中的文件供主 Agent 按需查阅。外部工具只接收获准共享的任务材料。
+下图列出当前目录。`skills/plan/SKILL.md` 与 `skills/run/SKILL.md` 分别负责规划交接与执行恢复，`references/` 中的文件供主 Agent 按需查阅。外部工具只接收获准共享的任务材料。
 
 ```text
 owl-rail/
 ├── AGENTS.md              维护 Rail 仓库时遵守的项目规则
 ├── rules/                 安装到宿主的全局规则和安全红线
-├── skills/                每个 Skill 一个目录，SKILL.md 写主流程
-│   ├── run/               主工作流
-│   │   ├── SKILL.md       识别新任务、开工和恢复请求
+├── skills/                每个 Skill 一个目录，纯英文 SKILL.md 写主流程
+│   ├── plan/              需求规划与交接工作流（rail-plan）
+│   │   ├── SKILL.md       需求澄清、盲区排查、反例用例与方案评审
 │   │   └── references/
-│   │       ├── plan.md           需求澄清、方案评审和保存
-│   │       ├── qa.md             设计用例时读取，含内置提示
-│   │       ├── card-template.md  拆卡或调整分工时读取
-│   │       ├── run.md            开工与恢复、失败处理、逐卡验收
+│   │       └── handoff-artifacts.md  获准保存三份交接文件与拆卡时读取
+│   ├── run/               获批执行与安全恢复工作流（rail-run）
+│   │   ├── SKILL.md       批次校验、开工与恢复、熔断记账、逐卡验收
+│   │   └── references/
 │   │       ├── delegate.md       委派前和处理委派异常时读取
-│   │       ├── parallel.md       校验并行批次时读取
 │   │       ├── red-green.md      需要独立验证时，在出题前读取
 │   │       └── milestone.md      里程碑交付或中途移交时读取
 │   ├── init/              接入业务项目

@@ -1,26 +1,59 @@
-# 高风险卡的独立红绿验证
+# Independent Red-Green Verification for High-Risk Cards
 
-在批准的计划要求独立验证时使用。主 Agent 管理两份上下文和验收证据。开始前确认规格足以写出可观察的预期行为，且测试路径和实现路径均已获授权。角色隔离是独立验证的前提。
+Read **before authoring tests** whenever an approved plan requires independent
+verification. The main agent manages two isolated contexts and all acceptance
+evidence. Before starting, confirm the specification defines observable
+expected behavior and both test paths and implementation paths are authorized.
+Role isolation is mandatory.
 
-## 1. Red · 依据规格独立出题
+## 1. Red — Spec-First Isolated Test Authoring
 
-- 只向出题者提供需求规格、公开接口签名、业务约束、边界输入和运行测试所需的最小环境说明。主 Agent 可单独摘录公开接口。禁止传入待验证实现、补丁、实现者的推理或暴露实现细节的历史。
-- 出题者不得读取或改动待验证的实现源码，只能在授权测试路径新增用例。预期结果必须能追溯到规格。覆盖正常、异常、临界值和关键失败路径，必要时增加不同输入但遵循同一性质的用例。
-- 若出题者已经看到实现，换用未见实现的独立上下文。宿主无法隔离时请人独立出题或确认替代验证方式，披露限制，不得宣称完成独立验证。
-- 在实现修改前运行用例，记录基线、命令、失败用例和实际结果。新增用例应因目标行为缺失而失败。缺依赖、语法错误或无关失败不能充当有效红灯。若用例已通过，先检查已有行为和用例区分能力，禁止人为破坏实现制造红灯。
+- Provide the test author **only** the spec, public interface signatures,
+  business constraints, boundary inputs, and minimal runtime setup needed to
+  run tests (the main agent may extract public signatures separately). Never
+  pass the target implementation, patches, implementer reasoning, or history
+  that leaks implementation details.
+- The test author must never read or edit target implementation code and may
+  add cases only within authorized test paths. Every assertion must trace to
+  the spec across normal, error, boundary, and property-preserving cases
+  (derive expected results from the spec — never call the function under test
+  to compute expected values).
+- If the test author has already seen the implementation, switch to a fresh
+  isolated context. If the host cannot isolate contexts, ask a human to author
+  tests or approve an alternative, disclose the limit, and never claim
+  independent verification.
+- Run the new tests before implementation changes and record baseline,
+  command, failing cases, and output. Failures must stem from missing target
+  behavior — missing deps, syntax errors, or unrelated breaks are not valid
+  red baselines. If tests already pass, check existing behavior and test
+  discriminative power; never sabotage code to fake a red test.
 
-例如规格要求“容量已满时拒绝入队”，直接从规格推导容量为零、差一个满、恰好满以及取出后重试的预期结果。不要用被测函数计算期望值。
+## 2. Lock — Freeze Acceptance Artifacts
 
-## 2. Lock · 冻结验收材料
+The main agent checks AC-to-test mapping and records relative file paths plus
+comparable content snapshots or checksums covering all tracked, staged, and
+untracked new tests, fixtures, and test-discovery configs — stored outside the
+implementer's editable scope. Record actual collected test cases and red
+evidence; never rely on `git diff` or hooks alone to prove tests stayed
+unchanged.
 
-主 Agent 核对每项关键 AC 与用例的对应关系。保存相对路径清单和可比较的内容快照或校验值，覆盖已跟踪、已暂存及未跟踪的新测试、必要夹具和测试发现配置。将基线保存在实现者改动范围之外。记录实际收集的用例和红灯证据，不能只凭 Git diff 或钩子判断测试未变。
+## 3. Green — Isolated Implementation
 
-## 3. Green · 独立实现
+Provide the implementer the spec, public interface, frozen test contract,
+authorized source scope, and verification commands. The implementer may read
+implementation and needed deps and edit only authorized source files. Never
+alter expected values, weaken/delete tests, tamper with fixtures, filter out
+tests, hardcode test samples, or detect test environments to fake green runs.
 
-向实现者提供规格、公开接口、冻结的测试契约、授权源码范围和验收命令。允许读取实现及必要依赖，只修改获准的实现文件。不得改写预期值、删改测试、篡改夹具、过滤用例或绕过检查。禁止硬编码题目样例、识别测试环境后切换逻辑等制造假绿的做法。
+## 4. Verify — Cross-Check & Dispute Resolution
 
-## 4. Verify · 交叉验收与争议处理
-
-1. 主 Agent 比对冻结前后的文件清单、内容和测试收集结果。发现丢失、替换或跳过时，停止验收并定位差异。未跟踪文件也须逐项核对。
-2. 重跑目标用例及完整项目门禁。检查原先失败的用例确实执行并通过，复核实现满足一般业务约束。记录红灯、绿灯、冻结比对和未运行项，只有证据齐全才确认通过。
-3. 任一阶段发现规格歧义或用例与规格冲突，停止相关实现并交给人裁决。列出冲突的规格、输入、预期及实际行为。经授权修正契约后，重新独立出题、验证红灯并冻结，禁止由实现者自行修改考卷。
+1. Compare pre- and post-freeze file lists, content checksums, and collected
+   test sets (including untracked files). If any file is missing, altered, or
+   skipped, halt acceptance and locate the diff.
+2. Re-run target tests plus full project gates. Confirm previously failing
+   cases actually ran and passed and general business constraints hold. Record
+   red, green, freeze-diff, and unrun evidence; approve only when complete.
+3. If any stage uncovers spec ambiguity or spec-vs-test conflict, halt
+   affected implementation and escalate to a human with conflicting spec,
+   inputs, expected, and observed behavior. After approved contract updates,
+   re-run Red -> Lock cleanly; the implementer must never edit the exam.

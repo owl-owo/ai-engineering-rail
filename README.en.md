@@ -47,14 +47,15 @@ Then describe a task in your host, for example:
 - “Fix the report date, changing only the report module.”
 - “Review the current changes against the requirements and tests.”
 
-Use native Plan to discuss the approach; after approval, save the three handoff files and start work when authorized. When resuming, inspect the existing task state and results first. Initialization preserves existing project files and detects languages from configuration, then from source files when no configuration matches. If detection misses a language, see the [setup guide](skills/init/SKILL.md) (Chinese). Failure counts are stored in `kanban/errors.json`; old state files are neither read nor migrated.
+Use `rail-plan` (standalone or inside native Plan) to clarify and review the approach; after approval, save the three handoff files and run authorized cards with `rail-run`. When resuming, inspect the existing task state and results first. Initialization preserves existing project files and detects languages from configuration, then from source files when no configuration matches. If detection misses a language, see the [setup guide](skills/init/SKILL.md). Failure counts are stored in `kanban/errors.json`; old state files are neither read nor migrated.
 
-## Six entry points
+## Seven entry points
 
 | Entry point | What it does |
 | --- | --- |
+| [rail-plan](skills/plan/SKILL.md) | Clarify requirements, review drafts, design acceptance cases and save approved handoff files. |
+| [rail-run](skills/run/SKILL.md) | Execute approved task cards, resume safely across sessions and deliver milestones. |
 | [rail-init](skills/init/SKILL.md) | Set up Rail while preserving existing project rules and checks. |
-| [rail-run](skills/run/SKILL.md) | Plan, save an approved approach, and start or resume tasks. |
 | [rail-fix-bug](skills/fix-bug/SKILL.md) | Reproduce a defect, trace its cause and verify the fix. |
 | [rail-review](skills/review/SKILL.md) | Collect local checks and change material for review. |
 | [rail-commit](skills/commit/SKILL.md) | Check the index and create authorized atomic commits. |

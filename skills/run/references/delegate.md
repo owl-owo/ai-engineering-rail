@@ -1,9 +1,34 @@
-# 外部委派
+# External Delegation (`executor: owl-delegate`)
 
-只有 `executor: owl-delegate` 的卡走这条路径。禁止递归委派，执行者不能更新看板。发出前核实原卡已认领，存在先前请求先核实状态。
+Read ONLY for cards explicitly assigned `executor: owl-delegate`. Never
+recursively delegate, and never let the delegated executor edit
+`kanban/BOARD.md`. Before dispatching, confirm the card is already claimed
+in `In Progress` and check the status of any prior request first.
 
-1. 对照授权核对接收方。只批准一个目标时用 `--target`，使用 `--tier` 前核对该档全部候选均获准。难度不授予权限。缺批准或目标不可替代却不可用时，转 Blocked 并说明差异。
-2. 按独立 Skill 的接口发起一次 `run`。`task` 只含本卡目标和必要 AC，`scope` 只含获准共享的必要文件，默认只读。写入逐个列明可改的 UTF-8 文件，不把只读材料混入可写请求。命令、删除、改名、构建和测试留在主宿主。
-3. 收到成果（含 completed）先查实际差异，再由主 Agent 按原用例复验。候选跳过不逐个计失败。
-4. 明确未启动且无写入时，只有原计划允许替代的普通任务才可由主 Agent 记录原因并接手，沿用原卡、权限和计数。否则转 Blocked。
-5. 超时、无回执、部分写入、结果不明或配置无效时保留现场并将原卡转 Blocked，告知用户。禁止自动重试、回滚或改派。核实原执行者已停止、实际差异和用户处理决定后再接续。
+## Dispatch & Verification Flow
+
+1. **Verify target authorization**: Match recipients against the approved
+   plan. When only one target is approved, pass `--target`; before using
+   `--tier`, verify **every** candidate in that tier is approved (tier never
+   grants permission). If approval is missing or an irreplaceable target is
+   unavailable, move the card to `Blocked` and explain the gap.
+2. **Issue one clean `run` request**: Follow the independent skill's v1
+   interface. Include only this card's goal and required AC in `task`, and
+   only approved shared files in `scope` (read-only by default). List
+   editable UTF-8 files explicitly and never mix read-only inputs into
+   writable paths. Keep shell commands, deletions, renames, builds, and tests
+   on the main host.
+3. **Verify results independently**: When results return (including
+   `completed`), inspect the actual file diff first, then re-verify against
+   the card's original `kanban/TEST.md` cases on the main host. Skipped
+   candidates are not individually counted as card failures.
+4. **Controlled main-agent takeover**: Only when the request is confirmed
+   **unstarted with zero writes** AND the approved plan allows main-agent
+   fallback for an ordinary task, the main agent may log the reason and take
+   over using the same card ID, permissions, and failure count. Otherwise move
+   the card to `Blocked`.
+5. **Stop-loss on anomalies**: On timeout, missing receipt, partial writes,
+   unclear outcome, or invalid config, preserve the workspace as-is, move the
+   card to `Blocked`, and notify the user. Never auto-retry, auto-rollback, or
+   re-assign. Resume only after confirming the prior executor stopped,
+   checking actual diffs, and receiving the user's decision.
