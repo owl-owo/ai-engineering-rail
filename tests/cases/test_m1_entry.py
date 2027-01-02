@@ -43,8 +43,7 @@ def test_m1_01_host_entrypoints_and_user_settings(tmp_path, upgrade):
     config.write_text(json.dumps(settings))
     rules = home / ".codex/AGENTS.md"
     original = "personal rules\n"
-    stale = "<!-- owl-rail:start -->\nold\n<!-- owl-rail:end -->\n"
-    rules.write_text(original + (stale if upgrade else ""))
+    rules.write_text(original)
     plugin = home / ".gemini/config/plugins/owl-rail"
     link = home / ".claude/rules/owl-rail.md"
     for _ in range(2):
@@ -54,13 +53,12 @@ def test_m1_01_host_entrypoints_and_user_settings(tmp_path, upgrade):
         for host in HOSTS:
             actual = {p.name: p.resolve() for p in (home / host / "skills").iterdir()}
             assert actual == {key: ROOT / "skills" / name for key, name in ENTRIES.items()}
-        assert link.is_symlink() and link.samefile(ROOT / "rules/AGENTS.md")
-        assert rules.read_bytes().count(link.read_bytes()) == 1
-        assert rules.read_text().count("<!-- owl-rail:start -->") == 1
+        assert not link.exists() and not link.is_symlink()
+        assert rules.read_text() == original
         hooks = json.loads(config.read_text())["hooks"]["PreToolUse"]
         assert len(hooks) == 2 and hooks[0] == hook
     install(home, "--uninstall")
-    assert not plugin.is_symlink() and not link.is_symlink()
+    assert not plugin.is_symlink() and not link.exists()
     assert rules.read_text() == original
     assert json.loads(config.read_text()) == settings
     for host in HOSTS:
@@ -138,14 +136,13 @@ def test_m1_02_installed_entries_expose_plan_and_run_workflows(tmp_path):
     """Discovery only. Selecting a guide in a real conversation needs a host trial."""
     install(tmp_path, "--target", "codex")
     home = tmp_path / ".codex"
-    rules_text = (home / "AGENTS.md").read_text()
+    assert not (home / "AGENTS.md").exists()
     for stage, ref in (
         ("plan", "references/handoff-artifacts.md"),
         ("run", "references/delegate.md"),
     ):
         skill_name = f"rail-{stage}"
         entry = home / "skills" / skill_name
-        assert skill_name in rules_text
         assert entry.is_symlink()
         assert ref in (entry / "SKILL.md").read_text()
         assert (entry / ref).read_text().strip()

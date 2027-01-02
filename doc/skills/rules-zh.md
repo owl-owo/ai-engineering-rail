@@ -28,7 +28,7 @@
    - `name` 须为小写连字符且与 6 个注册入口精确一致：`rail-plan`、`rail-run`、`rail-init`、`rail-fix-bug`、`rail-review`、`rail-commit`；
    - Skill 内每条 `./` 相对链接必须指向真实存在的文件；
    - 必需工作流参考文件（`skills/plan/references/handoff-artifacts.md` 与 `skills/run/references/{delegate,red-green,milestone}.md`）必须存在且非空；
-   - 全局规则 [`rules/AGENTS.md`](../../rules/AGENTS.md) 严控 `≤ 40 行` 且 `≤ 24 KB`，单 Skill 细节不得上浮。
+   - 保持零全局常驻规则（不向无关仓库注入全局 `rules/AGENTS.md`），项目级规则仅通过 `rail init` 落在主动接入的业务仓库中。
 3. **独立工具解耦红线**（见 [`tests/cases/test_m4_delivery.py`](../../tests/cases/test_m4_delivery.py)）：
    - 3 个独立工具（`fix-bug`、`commit`、`review`）的 `SKILL.md` **严禁出现**以下内部耦合词：
      `kanban/`、`BOARD.md`、`owl-rail`、`rail-plan`、`rail-run`、`任务卡`、`看板`、`原卡`、`按卡`、`卡号`、`CARD_ID`、`workflow/failure_limit`。

@@ -26,7 +26,7 @@ Plan 从这个差别开始。主 Agent 先弄清用户的实际场景，再用�
 
 ### 1.2 从统一入口到计划交接
 
-按[目标架构](workflow.md#layout)，`rules/AGENTS.md` 引导主 Agent 在规划阶段使用 `skills/plan/SKILL.md`（`rail-plan`），并在获准落盘三份交接文件时按需读取 `skills/plan/references/handoff-artifacts.md`。
+按[目标架构](workflow.md#layout)，主 Agent 在规划阶段使用 `skills/plan/SKILL.md`（`rail-plan`），并在获准落盘三份交接文件时按需读取 `skills/plan/references/handoff-artifacts.md`。
 
 ```mermaid
 flowchart TD
@@ -373,7 +373,7 @@ device-app/
 
 ### 4.3 宿主和业务项目各自决定什么
 
-宿主管理会话权限和原生 `/plan` 交互。全局规则负责按意图引导进入 `rail-plan` 或 `rail-run`，同时保留规划之外也适用的旧测试保护、失败熔断和危险操作限制。项目专项审批和验收命令由业务项目的 `AGENTS.md` 定义。
+宿主管理会话权限和原生 `/plan` 交互。各 Skill 通过各自描述按需触发，不向无关项目注入全局常驻规则；项目级审批、验收命令与安全约束由业务项目经 `rail init` 维护在自身的 `AGENTS.md` 中。
 
 各宿主能否按预期加载入口仍需验证。未自动加载时，可以直接显式点名 `rail-plan` 或 `rail-run`。入口不可用时，说明缺口，仍可用宿主原生能力提供只读方案。普通问答、只读查看计划和发现已有看板都不会启动开发。
 

@@ -8,8 +8,8 @@
 # 【输入与处理】
 # --target 选择 antigravity、claude-code、codex 或 all，--uninstall 执行卸载。
 # 优先使用本地检出目录，找不到时按 RAIL_HOME 和 RAIL_REPO_URL 定位源码。
-# Antigravity 链接插件根目录，Claude Code 同步规则、Skill 和工具前钩子，
-# Codex 同步 Skill 和全局契约。升级时迁移同一源码目录注册的旧钩子。
+# Antigravity 链接插件根目录，Claude Code 同步 Skill 和工具前钩子，
+# Codex 同步 Skill 软链接。升级时迁移同一源码目录注册的旧钩子。
 #
 # 【写入与边界】
 # 会修改用户目录中的配置和软链接。共享命令位于 ~/.local/bin/rail，
@@ -142,15 +142,7 @@ install_antigravity() {
 install_claude_code() {
   local skills_root="${HOME}/.claude/skills"
   local settings_file="${HOME}/.claude/settings.json"
-  local rules_src="${REPO_DIR}/rules/AGENTS.md"
-  local rules_link="${HOME}/.claude/rules/${PLUGIN_NAME}.md"
 
-  if [[ "$UNINSTALL" -eq 1 ]]; then
-    unlink_dir "$rules_link" "$rules_src"
-  else
-    [[ -s "$rules_src" && -f "$rules_src" ]] || { echo "[error] 规则文件缺失或为空: $rules_src" >&2; exit 1; }
-    link_dir "$rules_src" "$rules_link"
-  fi
   sync_skills "$skills_root"
 
   python3 - "$settings_file" "$REPO_DIR" "$UNINSTALL" <<'PY'
@@ -226,52 +218,21 @@ else:
 PY
 
   if [[ "$UNINSTALL" -eq 1 ]]; then
-    echo "[claude-code] 已清理本安装路径的规则链接、Skill 链接和 PreToolUse 钩子。"
+    echo "[claude-code] 已清理本安装路径的 Skill 链接和 PreToolUse 钩子。"
   else
-    echo "[claude-code] 已连接全局规则: ${rules_link} -> ${rules_src}"
     echo "[claude-code] 已配置 Skill 链接和 PreToolUse 钩子 -> ${settings_file}"
   fi
 }
 
 install_codex() {
   local skills_root="${HOME}/.codex/skills"
-  local agents_file="${HOME}/.codex/AGENTS.md"
-  local rules_src="${REPO_DIR}/rules/AGENTS.md"
 
   sync_skills "$skills_root"
 
-  python3 - "$agents_file" "$rules_src" "$UNINSTALL" <<'PY'
-import re
-import sys
-from pathlib import Path
-
-agents_path = Path(sys.argv[1])
-rules_src = Path(sys.argv[2])
-uninstall = sys.argv[3] == "1"
-
-START = "<!-- owl-rail:start -->"
-END = "<!-- owl-rail:end -->"
-# 只维护 owl-rail 自己的规则块，不迁移其他品牌的安装。
-block_re = re.compile(re.escape(START) + r".*?" + re.escape(END) + r"\n?", re.DOTALL)
-
-existing = agents_path.read_text(encoding="utf-8") if agents_path.exists() else ""
-cleaned = block_re.sub("", existing).rstrip()
-
-if uninstall:
-    if agents_path.exists():
-        agents_path.write_text((cleaned + "\n") if cleaned else "", encoding="utf-8")
-else:
-    agents_path.parent.mkdir(parents=True, exist_ok=True)
-    snippet = rules_src.read_text(encoding="utf-8").strip()
-    block = f"{START}\n{snippet}\n{END}\n"
-    merged = f"{cleaned}\n\n{block}" if cleaned else block
-    agents_path.write_text(merged, encoding="utf-8")
-PY
-
   if [[ "$UNINSTALL" -eq 1 ]]; then
-    echo "[codex] 已卸载 skills 软链并清理 ~/.codex/AGENTS.md 注入块。"
+    echo "[codex] 已卸载 skills 软链。"
   else
-    echo "[codex] 已安装 skills 软链并安全注入契约块 -> ${agents_file}"
+    echo "[codex] 已安装 skills 软链 -> ${skills_root}"
   fi
 }
 

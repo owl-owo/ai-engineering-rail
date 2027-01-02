@@ -162,27 +162,15 @@ bash scripts/tools/install.sh --target codex --uninstall
 | 目标 | 安装或升级时 | 卸载时 |
 | --- | --- | --- |
 | Antigravity | `~/.gemini/config/plugins/owl-rail` 链到插件根目录，随包提供 [hooks.json](../hooks.json) | 移除指向该源码路径的插件链接 |
-| Claude Code | `~/.claude/rules/owl-rail.md` 链到 [rules/AGENTS.md](../rules/AGENTS.md)，`~/.claude/skills/` 链到 rail-plan、rail-run 和四个独立工具。在 `~/.claude/settings.json` 中注册 PreToolUse 钩子 | 仅移除本安装路径的规则链接、Skill 链接和匹配的单命令钩子，保留个人规则 |
-| Codex | `~/.codex/skills/` 链到 rail-plan、rail-run 和四个独立工具。将 [rules/AGENTS.md](../rules/AGENTS.md) 内容复制到 `~/.codex/AGENTS.md` 的起止标记之间 | 移除匹配链接及标记区块。此路径没有安装 PreToolUse |
+| Claude Code | `~/.claude/skills/` 链到 rail-plan、rail-run 和四个独立工具；在 `~/.claude/settings.json` 中注册 PreToolUse 钩子（不注入全局规则） | 仅移除本安装路径的 Skill 链接和匹配的单命令钩子，保留个人规则 |
+| Codex | `~/.codex/skills/` 链到 rail-plan、rail-run 和四个独立工具（不改写 `~/.codex/AGENTS.md`） | 移除匹配 Skill 链接。此路径没有安装 PreToolUse |
 | 共享 CLI | `~/.local/bin/rail` 链到 [bin/rail](../bin/rail) | **单端卸载也会尝试移除共享 CLI 链接**。若其他端还要使用，从同一源码路径为保留端重新运行安装器 |
 
-安装和卸载只管理当前品牌。旧品牌的插件链接、规则和标记块不再自动迁移，仍有旧安装时先用对应版本卸载。
+安装和卸载只管理当前品牌。旧品牌的插件链接和规则不再自动迁移，仍有旧安装时先用对应版本卸载。
 
-安装前会逐个检查六个 Skill 入口文件和选中宿主的 Skill 同名链接。发现外部链接就停止，保留用户原链接。升级或卸载时仅清理指向本安装目录的旧入口链接，其他来源的同名链接保留。升级后在新会话核实规则、入口和实际调用。
+安装前会逐个检查六个 Skill 入口文件和选中宿主的 Skill 同名链接。发现外部链接就停止，保留用户原链接。升级或卸载时仅清理指向本安装目录的旧入口链接，其他来源的同名链接保留。升级后在新会话核实入口和实际调用。
 
-**维护时注意**　`link_dir` 和 `unlink_dir` 比较的是 `readlink` 返回的目标字符串。其他来源的链接不会被接管，真实文件也不会被覆盖为链接。`sync_skills` 会清理指向本安装路径的语言专项 Skill 链接。移动源码目录前需考虑现有链接和钩子里的绝对路径。`settings.json.bak` 是单份备份，多次操作可能更新它。安装器不负责删除项目里已经生成的 Makefile 和规则链接。
-
-<a id="claude-rules"></a>
-### Claude Code 的规则如何安装、核验和卸载
-
-[Claude Code 用户级规则](https://code.claude.com/docs/en/memory)适用于这台机器上使用该配置的各个项目。Rail 使用默认目录 `~/.claude/`。如果你自定义了 `CLAUDE_CONFIG_DIR`，请核对实际配置目录，当前安装器只写默认位置。
-
-1. 在插件仓库根目录运行 `bash scripts/tools/install.sh --target claude-code`。安装器会同步规则链接、六个 Skill 和钩子。升级时会将同一源码目录下的旧单命令钩子迁移到 `scripts/checks/check_tool.py`，保留其他来源的钩子。
-2. 用 `readlink ~/.claude/rules/owl-rail.md` 核对目标。它应指向当前检出目录中的 `rules/AGENTS.md`。这份规则没有路径限制，适用于整个会话。以后在同一路径更新源文件，启动新会话即可读取，无须再复制到 `CLAUDE.md`。
-3. 在另一个项目启动 Claude Code，运行 `/context all`，查看 Memory files 中是否有 Rail 的规则。宿主可能显示解析后的源路径。排查时也可查看 [InstructionsLoaded 事件](https://code.claude.com/docs/en/hooks#instructionsloaded)，预期 `memory_type` 为 `User`、`load_reason` 为 `session_start`。Skill 出现在列表里只能证明 Skill 已被发现。
-4. 从同一检出目录运行 `bash scripts/tools/install.sh --target claude-code --uninstall` 卸载。即使规则源已丢失，只要链接仍指向本安装路径，安装器也会清理它。个人 `CLAUDE.md` 和其他规则会保留。请留意上表中的共享 CLI 行为。
-
-安装器先检查规则源和目标链接。源文件缺失或为空、目标被普通文件或其他来源的软链接占用时，Claude Code 安装步骤会终止并报告路径。先确认文件归属、处理冲突，再重试。若已存在唯一且正确的 Rail 钩子，重装会保留钩子顺序、设置文件及其备份。需要改写现有设置时，先将原内容备份到 `settings.json.bak`。
+**维护时注意**　`link_dir` 和 `unlink_dir` 比较的是 `readlink` 返回的目标字符串。其他来源的链接不会被接管，真实文件也不会被覆盖为链接。`sync_skills` 会清理指向本安装路径的语言专项 Skill 链接。移动源码目录前需考虑现有链接和钩子里的绝对路径。`settings.json.bak` 是单份备份，多次操作可能更新它。安装器不注入任何全局常驻规则（不写 `~/.claude/rules/owl-rail.md` 或 `~/.codex/AGENTS.md`），也不删除项目里由 `rail init` 生成的 `AGENTS.md` 和 `Makefile`。若已存在唯一且正确的 Rail 钩子，重装会保留钩子顺序、设置文件及其备份；需要改写现有设置时，先将原内容备份到 `settings.json.bak`。
 
 <a id="cli"></a>
 ## 2. cli.py 如何把一条命令分给语言包
@@ -410,7 +398,6 @@ CI 通过 `RAIL_GUARD_BASE` 指定完整基准提交，额外检查它与 `HEAD`
 | --- | --- | --- |
 | 两份插件清单 | 文件存在、JSON 可解析、有非空 name | 两端版本一致、实际宿主可发现 |
 | 根级 `hooks.json` | 检查结构，并在插件根目录用模拟的 `echo ok` 请求运行配置中的命令，检查退出码 | 宿主是否发出事件以及 allow / ask / deny 是否符合预期 |
-| `rules/AGENTS.md` | 不超过 40 行且不超过 24,000 字节 | 规则是否有效、是否重复 |
 | `skills/*/SKILL.md` | 简化解析 frontmatter，名称格式、唯一性、精确六个名称、非空描述、匹配的 `./` 相对资源链接 | 完整 YAML 语法、所有跨目录文档链接和 Skill 触发质量 |
 | 语言包 | 内置三包及其他发现的包具备非空 `runner.py`、`checklist.md`、`resources/Makefile.tpl` | runner 运行结果、工具缺失时的行为、混合语言场景 |
 

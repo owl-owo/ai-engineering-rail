@@ -5,8 +5,8 @@ check_all.sh 第四步，在静态类型检查之后、测试改动检查之前�
 维护者也可单独调用，用于定位安装或打包时缺失的资源。
 
 【输入与处理】
-从本文件位置找到插件根目录，读取两份插件清单、hooks.json 和全局规则。
-检查规则大小、Skill 名称与描述、相对资源链接和语言包必需文件。
+从本文件位置找到插件根目录，读取两份插件清单与 hooks.json。
+检查 Skill 名称与描述、相对资源链接、中文译本护栏和语言包必需文件。
 向配置中的钩子命令发送模拟请求并检查进程退出码，因此要先确认配置可信。
 
 【输出与边界】
@@ -26,8 +26,6 @@ from pathlib import Path
 SKILL_NAME_RE = re.compile(r"^[a-z0-9]+(?:-[a-z0-9]+)*$")
 REL_LINK_RE = re.compile(r"\[[^\]]+\]\((\./[^)#]+)\)")
 ANY_REL_LINK_RE = re.compile(r"\[[^\]]+\]\((\.\.?/[^)#]+)\)")
-MAX_RULES_LINES = 40
-MAX_RULES_BYTES = 24_000
 
 
 def _parse_frontmatter(text: str) -> dict[str, str]:
@@ -68,7 +66,7 @@ def _parse_frontmatter(text: str) -> dict[str, str]:
 
 
 def validate_plugin(plugin_dir: Path) -> list[str]:
-    """Validate plugin structure, hooks, rules budget, and all bundled skills."""
+    """Validate plugin structure, hooks, and all bundled skills."""
     errors: list[str] = []
 
     manifest = plugin_dir / "plugin.json"
@@ -134,19 +132,6 @@ def validate_plugin(plugin_dir: Path) -> list[str]:
                                 errors.append(f"hooks.json 命令执行失败 ({cmd}): {detail}")
         except json.JSONDecodeError as exc:
             errors.append(f"hooks.json 解析失败: {exc}")
-
-    rules_file = plugin_dir / "rules" / "AGENTS.md"
-    if not rules_file.exists():
-        errors.append("缺少 rules/AGENTS.md")
-    else:
-        raw_bytes = rules_file.read_bytes()
-        line_count = len(rules_file.read_text(encoding="utf-8").splitlines())
-        if len(raw_bytes) > MAX_RULES_BYTES:
-            errors.append(f"rules/AGENTS.md 超过 24KB 上限 ({len(raw_bytes)} bytes)")
-        if line_count > MAX_RULES_LINES:
-            errors.append(
-                f"rules/AGENTS.md 超过 {MAX_RULES_LINES} 行精简红线 (当前 {line_count} 行)"
-            )
 
     skills_dir = plugin_dir / "skills"
     if not skills_dir.exists():
@@ -237,7 +222,7 @@ def main() -> int:
         for err in errors:
             print(f"  - {err}", file=sys.stderr)
         return 1
-    print("[check_plugin] OK: 插件清单、hooks.json、rules 预算与全部 SKILL.md 校验通过。")
+    print("[check_plugin] OK: 插件清单、hooks.json 与全部 SKILL.md 校验通过。")
     return 0
 
 

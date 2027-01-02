@@ -4,7 +4,7 @@
 
 本文沿用 [Plan 的启动页面案例](plan.md#deliverables)，说明 `rail-plan` 与 `rail-run` 如何分别承接规划交接和按卡执行。主 Agent 负责组织这两个阶段，用户无需记住内部文件名，也无需另找一个 Agent 管理流程。
 
-**实现现状**　[全局规则](../rules/AGENTS.md)按阶段将主 Agent 路由到 [rail-plan](../skills/plan/SKILL.md)（规划与获准保存）和 [rail-run](../skills/run/SKILL.md)（获批开工、恢复与交付）。三份文件通过[交接检查](../scripts/workflow/check_plan.py)核对编号、覆盖与依赖，业务语义和授权由主 Agent 核实。
+**实现现状**　主 Agent 按用户意图通过已安装的 [rail-plan](../skills/plan/SKILL.md)（规划与获准保存）和 [rail-run](../skills/run/SKILL.md)（获批开工、恢复与交付）衔接两阶段，不向未接入项目注入全局常驻规则。三份文件通过[交接检查](../scripts/workflow/check_plan.py)核对编号、覆盖与依赖，业务语义和授权由主 Agent 核实。
 
 [启动与恢复](#resume) · [执行案例](#case) · [状态与证据来源](#sources) · [异常处理](#exceptions) · [Skill 分工](#skills) · [目录设计](#layout) · [脚本目录](#scripts) · [优点与风险](#risks)
 
@@ -195,7 +195,6 @@ Rail 有 **2 个工作流 Skill（`rail-plan`、`rail-run`）和 4 个独立工�
 ```text
 owl-rail/
 ├── AGENTS.md              维护 Rail 仓库时遵守的项目规则
-├── rules/                 安装到宿主的全局规则和安全红线
 ├── skills/                每个 Skill 一个目录，纯英文 SKILL.md 写主流程
 │   ├── plan/              需求规划与交接工作流（rail-plan）
 │   │   ├── SKILL.md       需求澄清、盲区排查、反例用例与方案评审

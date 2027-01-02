@@ -26,7 +26,7 @@ Where these guardrails conflict with upstream `skill-creator` defaults, **these 
    - `name` must be lowercase kebab-case matching the exact 6 registered entries: `rail-plan`, `rail-run`, `rail-init`, `rail-fix-bug`, `rail-review`, `rail-commit`;
    - Every `./` relative link inside a skill must resolve to an existing file;
    - Required workflow references (`skills/plan/references/handoff-artifacts.md` and `skills/run/references/{delegate,red-green,milestone}.md`) must exist and be non-empty;
-   - Keep [`rules/AGENTS.md`](../rules/AGENTS.md) strictly `<= 40` lines and `<= 24 KB`; never promote single-skill details into global rules.
+   - Keep `owl-rail` zero-global-rule (never inject global always-on `rules/AGENTS.md` into unrelated repositories); project-level rules live only in opted-in business repos created via `rail init`.
 3. **Independent tool decoupling redline** (see [`tests/cases/test_m4_delivery.py`](../tests/cases/test_m4_delivery.py)):
    - `SKILL.md` for the 3 independent tools (`fix-bug`, `commit`, `review`) **must never contain** any of these internal coupling literals:
      `kanban/`, `BOARD.md`, `owl-rail`, `rail-plan`, `rail-run`, `任务卡`, `看板`, `原卡`, `按卡`, `卡号`, `CARD_ID`, `workflow/failure_limit`.

@@ -18,7 +18,6 @@ def prepare(base: Path, skill: str, writable: bool):
     home.mkdir()
     skills = client / "skills"
     shutil.copytree(ROOT / "skills" / skill, skills / f"rail-{skill}")
-    shutil.copyfile(ROOT / "rules/AGENTS.md", client / "AGENTS.md")
     sample = ROOT / "tests/agent/projects/python"
     for name in ("hello.py", "tests/test_hello.py", "pyproject.toml"):
         dest = project / name
@@ -43,7 +42,6 @@ def prepare(base: Path, skill: str, writable: bool):
         str(python.parent): "read",
         str(Path(sys.base_prefix).resolve() / "lib"): "read",
         str(exe): "read",
-        str(client / "AGENTS.md"): "read",
         str(skills): "read",
         str(project): "write" if writable else "read",
     }
