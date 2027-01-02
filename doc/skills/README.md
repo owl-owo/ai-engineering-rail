@@ -19,5 +19,6 @@
 | `rail-fix-bug` | 已迁移纯英文 + 译本 | [fix-bug/README.md](fix-bug/README.md) | [skills/fix-bug/SKILL.md](../../skills/fix-bug/SKILL.md) |
 | `rail-commit` | 已迁移纯英文 + 译本 | [commit/README.md](commit/README.md) | [skills/commit/SKILL.md](../../skills/commit/SKILL.md) |
 | `rail-review` | 已迁移纯英文 + 译本 | [review/README.md](review/README.md) | [skills/review/SKILL.md](../../skills/review/SKILL.md) |
+| `rail-init` | 已迁移纯英文 + 译本 | [init/README.md](init/README.md) | [skills/init/SKILL.md](../../skills/init/SKILL.md) |
 
-*(其余 Skill — `init`、`prune`、`run` — 将在逐个重构时按同样模式补齐纯英文运行时与本目录中文译本。)*
+*(其余 Skill — `prune`、`run` — 将在逐个重构时按同样模式补齐纯英文运行时与本目录中文译本。)*
