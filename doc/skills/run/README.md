@@ -19,7 +19,7 @@
 | 中文译本 | 说明 |
 | :--- | :--- |
 | [主流程与红线（中文译本）](guide-zh.md) | 对应 `SKILL.md`：四态分流、选卡与跨会话恢复、并发检查、干净上下文交接、熔断记账与验收重置 |
-| [外部委派执行（中文译本）](delegate-zh.md) | 对应 `references/delegate.md`：仅 `executor: owl-delegate` 外发卡的授权核对、最小共享、接手与超时转 Blocked |
+| [外部委派兼容说明（中文译本）](delegate-zh.md) | 对应 `references/delegate.md`：兼容保留接口；仅历史遗留 `executor: owl-delegate` 卡的接手与止损说明（新卡不外发） |
 | [高风险独立红绿验证（中文译本）](red-green-zh.md) | 对应 `references/red-green.md`：Red 隔离出题 → Lock 冻结 → Green 独立实现 → Verify 交叉比对 |
 | [里程碑交付与异常复盘（中文译本）](milestone-zh.md) | 对应 `references/milestone.md`：目标达成、逐卡证据表、失败指纹归并、成本与后续改进 |
 

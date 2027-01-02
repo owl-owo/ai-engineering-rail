@@ -80,11 +80,13 @@ while keeping commands, paths, card IDs, and parser anchors exact.
    **Acceptance Method** (commands, expected output, stop triggers).
 2. Follow `route` (`research+single`: read-only research first; when independent
    red-green isolation is required, read [red-green.md](./references/red-green.md)
-   **before** authoring tests) and `executor`: `main` (or omitted) runs locally,
-   `native` invokes approved host subagent, `owl-delegate` reads
-   [delegate.md](./references/delegate.md) (first two never call external
-   delegation). Log request ID, executor, scope, and output path; never
-   recursively dispatch, redispatch, swap executors, or expand scope.
+   **before** authoring tests) and `executor`: `main` (default, handles most
+   cards directly) or `native` (approved host subagent). **Do not invoke
+   `owl-delegate` for task card dispatch** (reserved for L3 cross-model review
+   only; if a legacy card carries `executor: owl-delegate`, read
+   [delegate.md](./references/delegate.md) to take over or block). Log request
+   ID, executor, scope, and output path; never recursively dispatch,
+   redispatch, swap executors, or expand scope.
 
 ### 3. Handle Failures & Circuit Breaker
 
@@ -128,8 +130,9 @@ while keeping commands, paths, card IDs, and parser anchors exact.
 
 ## Resources
 
-- [references/delegate.md](./references/delegate.md): Read ONLY for
-  `executor: owl-delegate` cards (checks, handoff, takeover, timeouts).
+- [references/delegate.md](./references/delegate.md): Reserved legacy interface
+  only — read if an existing card still carries `executor: owl-delegate`
+  (takeover or block; do not dispatch new implementation cards externally).
 - [references/red-green.md](./references/red-green.md): Read BEFORE authoring
   tests when the approved plan requires independent red-green isolation.
 - [references/milestone.md](./references/milestone.md): Read on milestone

@@ -47,11 +47,7 @@
    - **适用约束**：项目/模块规则、接口约定、角色可见输入；
    - **必要前置结果**：已核实提交、接口、产物及未决事实；
    - **验收方法**：在哪跑什么命令、预期输出、必须停止的前提。
-2. 遵循原卡 `route`（`research+single` 先只读调查再实施；需要独立红绿验证时**出题前**读 [red-green-zh.md](red-green-zh.md)）与 `executor`：
-   - `main`（或省略）：主 Agent 直接完成；
-   - `native`：调用获准的宿主原生子 Agent；
-   - `owl-delegate`：阅读 [delegate-zh.md](delegate-zh.md)（前两种严禁初始化或调用外部委派）。
-   每次执行记录请求标识、执行者、范围与结果位置；禁止递归派单、重复派发、换人或扩权（变化部分须暂停确认）。
+2. 遵循原卡 `route`（`research+single` 先只读调查再实施；需要独立红绿验证时**出题前**读 [red-green-zh.md](red-green-zh.md)）与 `executor`：`main`（默认，绝大多数卡由主 Agent 直接完成）或 `native`（获准的宿主原生子 Agent）。**任务卡分发阶段不调用 `owl-delegate`**（`owl-delegate` 仅保留给高风险 L3 跨模型代码评审；如遇历史遗留 `executor: owl-delegate` 卡，读 [delegate-zh.md](delegate-zh.md) 决定接手或转 `Blocked`）。每次执行记录请求标识、执行者、范围与结果位置；禁止递归派单、重复派发、换人或扩权（变化部分须暂停确认）。
 
 ### 3. 失败交接与熔断记账
 
@@ -82,6 +78,6 @@
 
 ## 资源导航
 
-- [delegate-zh.md](delegate-zh.md)（运行时对应 `references/delegate.md`）：仅 `executor: owl-delegate` 卡按需阅读。
+- [delegate-zh.md](delegate-zh.md)（运行时对应 `references/delegate.md`）：兼容保留接口；仅当遇到历史遗留 `executor: owl-delegate` 卡时按需阅读（不用于新卡外发）。
 - [red-green-zh.md](red-green-zh.md)（运行时对应 `references/red-green.md`）：计划要求独立红绿验证时**出题前**阅读。
 - [milestone-zh.md](milestone-zh.md)（运行时对应 `references/milestone.md`）：里程碑交付或中途移交时阅读。

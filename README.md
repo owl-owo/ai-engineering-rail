@@ -6,7 +6,7 @@
 
 [![最新发布](https://img.shields.io/github/v/release/owl-owo/owl-rail)](https://github.com/owl-owo/owl-rail/releases/latest)
 
-为 Antigravity、Claude Code 和 Codex CLI 提供一套工程工作流：从需求出发制定计划和验收用例，按任务卡执行，再评审和交付。主 Agent 可以独立完成工作，也可以在宿主支持时使用原生子 Agent 或另行安装的 [owl-delegate](https://github.com/owl-owo/owl-delegate)。
+为 Antigravity、Claude Code 和 Codex CLI 提供一套工程工作流：从需求出发制定计划和验收用例，按任务卡执行，再评审和交付。任务执行默认由主 Agent 独立完成（必要时使用宿主原生子 Agent）；另行安装的 [owl-delegate](https://github.com/owl-owo/owl-delegate) 仅用于高风险评审时的跨模型二审（接口兼容保留）。
 
 三份文件贯穿工作：**PLAN.md** 记录方案，**TEST.md** 记录验收用例，**BOARD.md** 跟踪任务和状态。方案经确认后保存，实际开发按用户授权进行。详见[工作流与交接](doc/workflow.md)。
 

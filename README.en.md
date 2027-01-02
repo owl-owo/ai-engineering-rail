@@ -6,7 +6,7 @@
 
 [![Latest release](https://img.shields.io/github/v/release/owl-owo/owl-rail)](https://github.com/owl-owo/owl-rail/releases/latest)
 
-An engineering workflow for Antigravity, Claude Code and Codex CLI: turn a request into a plan and acceptance cases, work through task cards, then review and deliver. The main agent can work independently or, where supported, use a native subagent or the separately installed [owl-delegate](https://github.com/owl-owo/owl-delegate).
+An engineering workflow for Antigravity, Claude Code and Codex CLI: turn a request into a plan and acceptance cases, work through task cards, then review and deliver. Task cards run on the main agent by default (or host native subagents when needed); the separately installed [owl-delegate](https://github.com/owl-owo/owl-delegate) is reserved for high-risk cross-model code review (parser interface preserved).
 
 Three files connect the work: **PLAN.md** records the approach, **TEST.md** holds acceptance cases, and **BOARD.md** tracks tasks and their status. Save the plan after review and carry out development within the user's authorization. See the [workflow and handoff guide](doc/workflow.md) (Chinese).
 

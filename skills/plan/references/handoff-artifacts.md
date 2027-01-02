@@ -96,11 +96,14 @@ verbatim in the generated business-project files:
       aliases, and no shared DB, port, generated artifact, or interface
       conflict (fall back to `single` if shared state exists).
   - `executor`:
-    - `main` (default when omitted): main agent executes directly;
-    - `native`: approved host native subagent;
-    - `owl-delegate`: approved external delegation skill. State allowed
-      recipients, shared files, per-file read/write limits, and whether main
-      agent may take over if unstarted. Never test-dispatch during planning.
+    - `main` (default when omitted): main agent executes directly — use for
+      most cards so implementation never degrades on weaker external models;
+    - `native`: approved host native subagent (for isolated or `parallel`
+      cards);
+    - `owl-delegate`: parser interface reserved for legacy compatibility only
+      — **do not assign to new implementation cards** (external cross-model
+      delegation is reserved for L3 high-risk code review only). Never
+      test-dispatch during planning.
 - **Independent red-green verification**: Flag high-risk cards explicitly in
   the plan when specification-first isolated test authoring is required.
 

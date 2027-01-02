@@ -86,9 +86,10 @@ confirmed item below to `P0`:
 
 ## 5. Cross-Model / External Second-Opinion Vetting (L3)
 
-Apply only when the user explicitly requests an external review skill or
-cross-model second opinion (e.g., high-risk security, concurrency, or schema
-changes):
+Apply only when the user explicitly requests an external review skill (such
+as `owl-delegate`, which is used only for L3 cross-model review and never for
+implementation dispatch) or a manual second-host review on high-risk security,
+concurrency, or schema changes:
 
 1. **Model matching**: Pair a heterogeneous model family whose reasoning tier
    matches or exceeds the implementer (never downgrade to a lightweight/fast
