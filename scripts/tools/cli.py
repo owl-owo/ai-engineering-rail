@@ -32,7 +32,7 @@ PACKS_DIR = PLUGIN_ROOT / "language-packs"
 
 EXCLUDE_START = "# owl-rail:start"
 EXCLUDE_END = "# owl-rail:end"
-ALWAYS_EXCLUDED_ENTRIES: tuple[str, ...] = (".rail-unlock", "kanban/errors.json")
+ALWAYS_EXCLUDED_ENTRIES: tuple[str, ...] = (".rail-unlock", "kanban/")
 
 MINIMAL_AGENTS_TEMPLATE = """# {name} 仓库路由（AGENTS.md）
 

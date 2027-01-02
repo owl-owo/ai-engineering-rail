@@ -38,9 +38,11 @@ identifiers exact.
   a missing initial `kanban/BOARD.md`. Preserve any existing `PLAN.md`,
   `TEST.md`, `BOARD.md`, and working-tree edits; never fabricate plans,
   test cases, or approvals.
-- **Protect shared Git ignores and tracked scope**: Never let local absolute
-  paths, rule symlinks, or `.rail-unlock` enter the committable area, and
-  never silently edit a shared `.gitignore`.
+- **Protect shared Git ignores and tracked scope**: `rail init` registers
+  local rule symlinks, `.rail-unlock`, and `kanban/` in `.git/info/exclude`.
+  Never let local absolute paths, rule symlinks, `.rail-unlock`, or `kanban/`
+  enter the committable area by accident, and never silently edit a shared
+  `.gitignore`.
 - **Separate generation from verification**: Never report project checks as
   passed when required tools are missing or skipped.
 
@@ -94,9 +96,9 @@ identifiers exact.
    git check-ignore -v -- <path>
    ```
    Nested subprojects or worktrees may not receive local `.git/info/exclude`
-   entries automatically. If local absolute paths, rule symlinks, or
-   `.rail-unlock` appear in committable scope, stop handoff and explain how
-   to resolve it without editing shared `.gitignore`.
+   entries automatically. If local absolute paths, rule symlinks,
+   `.rail-unlock`, or `kanban/` appear in committable scope, stop handoff and
+   explain how to resolve it without editing shared `.gitignore`.
 
 ## Delivery Format
 

@@ -29,6 +29,10 @@ def test_independent_packs(repo):
     )
     assert ".rail-unlock" in (repo / ".git/info/exclude").read_text()
     assert ".gemini-task" not in (repo / ".git/info/exclude").read_text()
+    assert "kanban/" in (repo / ".git/info/exclude").read_text()
+    assert "kanban/" not in subprocess.check_output(
+        ["git", "status", "--short"], cwd=repo, text=True
+    )
 
 
 def test_init_respects_user_files(repo):

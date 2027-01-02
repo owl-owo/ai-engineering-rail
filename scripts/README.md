@@ -215,7 +215,7 @@ bash "$RAIL_ROOT/bin/rail" --cwd "$PROJECT" review --staged
 
 `cmd_init` 仅在目标不存在且没有同名软链接时写入 `AGENTS.md`、`kanban/BOARD.md`、`Makefile`。尚无 `kanban/PLAN.md` 和 `kanban/TEST.md` 属于正常状态，获准保存后由主 Agent 写入。单语言复制包里的模板，多语言生成共用的 `check`、`review` 和 `format` 目标。已有 Makefile 保持原样，不能假设已有 `make check` 会委托 Rail。
 
-`sync_ide_rules` 逐包检查 `IDE_RULE_FILES`。普通文件和其他来源的链接保留。缺失时创建链接，已有本插件当前路径或对应旧资源路径的链接可刷新。只有项目根目录的 `.git` 是目录时，才会重写 `.git/info/exclude` 中的管理区块，内容包括本次挂载的规则和 `.rail-unlock`。嵌套项目和 `.git` 为文件的 worktree 需要用 `git status --short` 核对这些链接是否会进入提交。
+`sync_ide_rules` 逐包检查 `IDE_RULE_FILES`。普通文件和其他来源的链接保留。缺失时创建链接，已有本插件当前路径或对应旧资源路径的链接可刷新。只有项目根目录的 `.git` 是目录时，才会重写 `.git/info/exclude` 中的管理区块，内容包括本次挂载的规则、`.rail-unlock` 和 `kanban/`。嵌套项目和 `.git` 为文件的 worktree 需要用 `git status --short` 核对这些路径是否会进入提交。
 
 `cmd_format` 默认检查格式，`rail format --write` 原地改写。**随附模板的 `make format` 会传入 `--write`**。如果前一个语言包已经写入而后一个失败，先核对工作树，不能假设之前的写入已撤销。
 
