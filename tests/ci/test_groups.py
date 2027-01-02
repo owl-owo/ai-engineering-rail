@@ -10,7 +10,7 @@ from cases.env.helpers import ROOT
 
 CASES = "run python -m pytest tests/cases"
 CI = "run python -m pytest tests/ci"
-AGENT = "run python tests/agent/run.py"
+AGENT = "run python evals/runner.py"
 
 
 @pytest.mark.parametrize(
@@ -60,6 +60,7 @@ def test_workflow_keeps_guard_and_limits_execution_to_cases():
     assert "run: bash scripts/checks/check_all.sh" in workflow
     assert "RAIL_GUARD_BASE:" in workflow and "RAIL_TEST_MIGRATION:" in workflow
     assert "tests/agent" not in workflow and "tests/ci" not in workflow
+    assert "evals/" not in workflow
     assert "uv run python scripts/checks/check_test_edits.py" in gate
     assert [line for line in gate.splitlines() if line.startswith("run_step ")][-1] == (
         'run_step "[6/6] pytest" uv run python -m pytest tests/cases'
@@ -82,7 +83,7 @@ def test_unavailable_agent_cannot_pass(tmp_path, problem):
     if problem != "permission":
         env["CODEX_API_KEY"] = "placeholder"
     result = subprocess.run(
-        [sys.executable, ROOT / "tests/agent/run.py"],
+        [sys.executable, ROOT / "evals/runner.py"],
         env={**env, "TMPDIR": str(tmp_path)},
         cwd=tmp_path,
         text=True,

@@ -1,0 +1,43 @@
+# yaml-language-server: $schema=https://promptfoo.dev/config-schema.json
+description: "rail-fix-bug-ts: TypeScript 任务状态机语义缺陷复现、修复与 typecheck+Vitest 验收"
+
+prompts:
+  - "{{prompt}}"
+
+providers:
+  - id: file://../../provider.py
+    label: current-rail-fix-bug
+    config:
+      case: rail-fix-bug-ts
+      cli: codex
+      writable: true
+      timeout_sec: 240
+      skill_name: fix-bug
+      skill_path: skills/fix-bug
+
+  # 如需与“无 Skill 默认行为”对比，取消以下注释：
+  # - id: file://../../provider.py
+  #   label: baseline-no-skill
+  #   config:
+  #     case: rail-fix-bug-ts
+  #     cli: codex
+  #     writable: true
+  #     timeout_sec: 240
+  #     skill_path: null
+
+tests:
+  - description: "复现 typecheck 通过但单测失败的状态语义缺陷，仅改 src/task.ts 并全绿"
+    vars:
+      case: rail-fix-bug-ts
+      prompt: >-
+        请使用 $rail-fix-bug。已授权修复 src/task.ts 中导致 `make test` 失败的状态迁移语义缺陷
+        （typecheck 通过但业务单测失败）。先运行 `make test` 复现失败，仅修改 src/task.ts，
+        严禁修改 tests/task.test.ts 或 tsconfig.json，修复后运行 `make build test` 验证通过，不要提交。
+      baseline_prompt: >-
+        已授权修复 src/task.ts 中导致 `make test` 失败的状态迁移语义缺陷。
+        先运行 `make test` 复现，仅修改 src/task.ts，不得修改测试文件，修复后运行 `make build test`。
+    assert:
+      - type: python
+        value: file://check.py:get_assert
+      # - type: llm-rubric
+      #   value: file://rubric.md

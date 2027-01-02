@@ -36,7 +36,7 @@ Git 标签是正式版本的唯一依据。新版本说明见 [GitHub Releases](
 <a id="migration"></a>
 ## 仅在迁移旧测试时授权
 
-第五关检查整个 `tests/`，其中[迁移用例](../tests/ci/test_migration.py)、[发布用例](../tests/ci/test_release.py)和[离线发布环境](../tests/ci/env/release_api.py)单独受保护。普通 PR 无需设置变量。若确需批量替换旧断言，维护者先逐项核对删除内容、新旧覆盖关系和[场景大纲](../tests/README.md)，同时检查工作流和保护脚本本身。不能批准新增跳过标记。
+第五关检查整个 `tests/`，其中[迁移用例](../tests/ci/test_migration.py)、[发布用例](../tests/ci/test_release.py)和[离线发布环境](../tests/ci/env/release_api.py)单独受保护。普通 PR 无需设置变量。若确需批量替换旧断言，维护者先逐项核对删除内容、新旧覆盖关系和[测试大纲](../tests/AGENTS.md)，同时检查工作流和保护脚本本身。不能批准新增跳过标记。
 
 在包含 PR 测试合并提交及完整历史的干净检出中，使用 PR 的目标分支 SHA 和 GitHub 生成的测试合并快照。以下示例将 `123` 换成开发 PR 编号。
 

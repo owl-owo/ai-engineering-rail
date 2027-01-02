@@ -12,7 +12,7 @@ test:
 	for group do \
 	  echo "==> $$group"; \
 	  case "$$group" in \
-	    agent) uv run python tests/agent/run.py || status=1 ;; \
+	    agent) uv run python evals/runner.py || status=1 ;; \
 	    *) uv run python -m pytest "tests/$$group" || status=1 ;; \
 	  esac; \
 	done; \

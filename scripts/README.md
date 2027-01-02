@@ -101,7 +101,7 @@ flowchart LR
 
 **`rail check` 检查目标项目。** 它通过 `cli.py` 找到适用的 `language-packs/`，再由语言包的 `runner.py` 运行该项目需要的工具。例如，TypeScript 语言包的执行器本身是 Python 脚本，但它负责调用 TypeScript 项目的检查工具；这不意味着目标项目变成了 Python 项目。`check_all.sh` 中对这些 Python 脚本的代码检查，与 `rail check` 使用它们检查目标项目，是两件事。
 
-这里收录 scripts/ 的 10 个脚本，以及调用链上的 CLI 启动器与 3 个语言 runner。语言识别优先收集所有配置命中项，没有配置命中时才按源码识别。每一节都可以从脚本名追到触发它的 Skill、输入、写入位置、停止条件和适用的[工作流场景](../tests/README.md)。想先看设计背景，请读[工作流设计](../doc/workflow.md)。
+这里收录 scripts/ 的 10 个脚本，以及调用链上的 CLI 启动器与 3 个语言 runner。语言识别优先收集所有配置命中项，没有配置命中时才按源码识别。每一节都可以从脚本名追到触发它的 Skill、输入、写入位置、停止条件与[测试大纲](../tests/AGENTS.md)。想先看设计背景，请读[工作流设计](../doc/workflow.md)。
 
 ## 按问题定位入口
 
@@ -125,7 +125,7 @@ flowchart LR
 
 ```bash
 RAIL_ROOT="$(pwd -P)"
-PROJECT="$RAIL_ROOT/tests/agent/projects/typescript"
+PROJECT="$RAIL_ROOT/evals/projects/typescript"
 bash "$RAIL_ROOT/bin/rail" --help
 ```
 
@@ -287,7 +287,7 @@ python3 "$RAIL_ROOT/scripts/workflow/check_tasks.py" --project-dir "$PROJECT" --
 
 这里 `WEB-02` 默认由主 Agent 执行，`API-02` 交给宿主原生子 Agent。先传入完整批次，不能先过滤主 Agent 的卡。活动卡省略 `executor` 时默认为 `main`，显式填写只接受 `main`、`native` 或 `owl-delegate`。空值、拼写错误、旧草案值 `subagent` 会报 `invalid executor`，重复声明会报 `duplicate executor`，即使两次值相同也拒绝。
 
-脚本只检查交接结构、字段、计数状态和批次，不检测 Skill、查路由表或派单。通过校验后，宿主按 [rail-run](../skills/run/SKILL.md) 和已批准的文件及权限执行。只有外部委派卡会使用 owl-delegate。
+脚本只检查交接结构、字段、计数状态和批次，不检测 Skill、查路由表或派单。通过校验后，宿主按 [rail-run](../skills/run/SKILL.md) 和已批准的文件及权限执行（新卡默认使用 `main` 或 `native`，`owl-delegate` 仅作为历史解析兼容字段保留，实际用于 L3 跨模型评审）。
 
 **源码阅读顺序**
 
@@ -408,7 +408,7 @@ CI 通过 `RAIL_GUARD_BASE` 指定完整基准提交，额外检查它与 `HEAD`
 
 [源码](checks/check_all.sh) · [CI 工作流](../.github/workflows/ci.yml) · [开发依赖和检查范围](../pyproject.toml) · [提交交接](../skills/commit/SKILL.md)
 
-在插件根目录准备 Python 3.12、uv、Node 24 和 npm。分组选择与隔离要求见[测试规范](../tests/RULES.md)。
+在插件根目录准备 Python 3.12、uv、Node 24 和 npm。确定性测试大纲见[tests/AGENTS.md](../tests/AGENTS.md)，沙盒评测见[evals/README.md](../evals/README.md)。
 
 ```bash
 uv sync --frozen
@@ -417,9 +417,9 @@ bash scripts/checks/check_all.sh
 
 | 顺序 | 实际动作 | 失败后先看哪里 |
 | --- | --- | --- |
-| 1 | `uv run ruff check scripts skills language-packs tests` | 第一条规则编号与文件行号 |
-| 2 | `uv run ruff format --check scripts skills language-packs tests` | 待格式化文件。命令本身不改写 |
-| 3 | `uv run mypy` | `pyproject.toml` 中 strict 和 files 指定的 scripts、skills、language-packs |
+| 1 | `uv run ruff check scripts language-packs tests evals/provider.py evals/runner.py evals/cases` | 第一条规则编号与文件行号 |
+| 2 | `uv run ruff format --check scripts language-packs tests evals/provider.py evals/runner.py evals/cases` | 待格式化文件。命令本身不改写 |
+| 3 | `uv run mypy` | `pyproject.toml` 中 strict 和 files 指定的 scripts、language-packs |
 | 4 | `uv run python scripts/checks/check_plugin.py` | 清单、钩子命令、规则预算、入口和语言资源 |
 | 5 | `uv run python scripts/checks/check_test_edits.py` | 测试目录的变更、CI 基准、迁移授权与独立保护范围 |
 | 6 | `uv run python -m pytest tests/cases` | 仅[自动化用例](../tests/cases/)。维护检查另用 `make test TEST=ci` |
@@ -449,7 +449,7 @@ bash scripts/checks/check_all.sh
 4. 有 CTest 配置且可调用 ctest 时运行带 `--no-tests=error` 的测试。否则寻找可执行的 `build/*_test`。没有可执行测试就失败。最后若有 `.harness/arch-check.py`，还会运行它。
 5. 测试保护关注 `tests/` 或 `test_*`、`*_test` 命名的 C/C++ 文件。识别被删的 assert、require、EXPECT_*、ASSERT_* 等模式，以及新增 DISABLED_ 或 GTEST_SKIP。具体语法以正则为准。
 
-实证入口是[有界队列示例](../tests/agent/projects/cpp/README.md)。按示例说明先运行 `make test`，再在临时副本中改动容量边界，最后还原并重新构建。为不同快照使用独立构建目录，避免旧二进制掩盖缺陷。
+实证入口是[有界队列示例](../evals/projects/cpp/README.md)。按示例说明先运行 `make test`，再在临时副本中改动容量边界，最后还原并重新构建。为不同快照使用独立构建目录，避免旧二进制掩盖缺陷。
 
 ### Python 由项目配置决定哪些步骤适用
 
@@ -458,7 +458,7 @@ bash scripts/checks/check_all.sh
 3. 有根级 `tests/` 时运行 pytest，否则报告未执行。缺少已要求的工具会失败。项目把测试放在其他目录时，应在 AC 中补充真实命令。
 4. 保护 `tests/`、`test_*.py`、`*_test.py` 中匹配的 Python 断言和 pytest 跳过标记。删除一行 assert 后改写成等价形式也可能触发，需要核对原意和授权。
 
-[Python 命令行示例](../tests/agent/projects/python/README.md)演示自动识别、输出错误和恢复验证。
+[Python 命令行示例](../evals/projects/python/README.md)演示自动识别、输出错误和恢复验证。
 
 ### TypeScript 区分类型错误和运行时行为
 
@@ -467,7 +467,7 @@ bash scripts/checks/check_all.sh
 3. 项目存在 `scripts/arch_lint.mjs` 时用 Node 执行。优先 `vitest run`，否则尝试有效的 `npm test`。没有测试入口会失败。
 4. 对匹配 `.test.*` 和 `.spec.*` 的 JS/TS 文件，按文件计算删除和新增的 `expect(` 次数，检查新增 skip、only、xit 等标记。断言数量相等不能证明强度相等。
 
-实证入口是[任务状态机示例](../tests/agent/projects/typescript/README.md)。返回非法状态能由类型检查发现，而返回合法但错误的状态，要靠业务测试才能发现。这正是同时保留两层检查的原因。
+实证入口是[任务状态机示例](../evals/projects/typescript/README.md)。返回非法状态能由类型检查发现，而返回合法但错误的状态，要靠业务测试才能发现。这正是同时保留两层检查的原因。
 
 <a id="troubleshooting"></a>
 ## 10. 从现象反查调用链

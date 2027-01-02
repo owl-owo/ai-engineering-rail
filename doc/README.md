@@ -6,7 +6,7 @@
 
 普通问答和查看进度不会触发开发。用户仍可单独使用评审、修复等工具。各阶段职责和实现位置见[完整流程](workflow.md)。
 
-[Plan 阶段设计](plan.md) · [从需求到交付的完整流程](workflow.md) · [Skill 规范与中文译本](skills/README.md) · [脚本目录与调用顺序](../scripts/README.md) · [验收与隔离要求](../tests/RULES.md) · [M1～M4 验收场景](../tests/README.md) · [怎样验证 Skill 的价值](evaluation.md) · [Rail 发布指南](release.md)
+[Plan 阶段设计](plan.md) · [从需求到交付的完整流程](workflow.md) · [Skill 规范与中文译本](skills/README.md) · [脚本目录与调用顺序](../scripts/README.md) · [测试大纲与规范](../tests/AGENTS.md) · [Skill 沙盒评测](../evals/README.md) · [怎样验证 Skill 的价值](evaluation.md) · [薄层沙盒评测设计](eval-harness.md) · [Rail 发布指南](release.md)
 
 ## 一眼看懂整个流程
 
@@ -60,7 +60,7 @@ Plan 先形成草案。QA 同时看用户的原话和 Plan，找出可能的误�
 
 ## 3. 人定边界，AI 在边界内把事情做完
 
-[任务路由](plan.md#routing)在评审前确定。主 Agent 负责拆卡，卡片的 `scope` 可以包含多个目录和文件。按获批分工选择主 Agent、宿主原生子 Agent 或独立安装的 `owl-delegate`。没有可用的委派工具时，主 Agent 仍可串行完成普通任务。
+[任务路由](plan.md#routing)在评审前确定。主 Agent 负责拆卡，卡片的 `scope` 可以包含多个目录和文件。任务卡默认由主 Agent 执行，必要时交由宿主原生子 Agent（`native`）；独立安装的 `owl-delegate` 仅用于 L3 高风险评审时的跨模型二审（解析器仍兼容保留该字段）。
 
 进入 Run 阶段后，主 Agent 按 Plan 阶段确认的分工校验实际批次。自己的卡直接做，委派卡按批准的方式派发一次。主 Agent 统一验收并更新原卡。需要暂停的卡移到 Blocked，恢复时先核对原因和解除条件，避免换会话后误派。
 

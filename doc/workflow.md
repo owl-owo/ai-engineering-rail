@@ -47,7 +47,7 @@ flowchart TD
 | 规划 | 主 Agent 起草，用户确认 | 按[规划设计](plan.md#calls)，主 Agent 使用 `rail-plan` 澄清并起草方案与反例用例（可选借助 `owl-qa`），获准保存时再读 `references/handoff-artifacts.md` 写三份文件并校验 |
 | 交接 | 主 Agent 核对授权和项目规则 | 用 [check_plan.py](../scripts/workflow/check_plan.py) 按卡号和验收标准核对业务项目的 [PLAN.md](plan.md#plan)、[TEST.md](plan.md#test) 和 [BOARD.md](plan.md#board)，确认交接文件关联完整 |
 | 选卡 | 主 Agent 按计划已定的分工和依赖选择本批卡号 | [check_tasks.py](../scripts/workflow/check_tasks.py) 用 `--cards` 检查状态、依赖和路径冲突。主 Agent 复核共享资源、交接记录和熔断状态。新卡先认领，进行中的卡先查原执行结果 |
-| 执行 | 主 Agent 按原卡的 `executor` 分工 | `main` 或省略时自己做，`native` 交给宿主原生子 Agent，`owl-delegate` 按 `references/delegate.md` 通过外部 Skill 委派。成果交回主 Agent |
+| 执行 | 主 Agent 按原卡的 `executor` 分工 | `main` 或省略时自己做，`native` 按 `references/delegate.md` 交给宿主原生子 Agent 执行（历史卡的 `owl-delegate` 接口兼容保留，新卡默认不再外发）。成果交回主 Agent |
 | 验收 | 主 Agent 对照用例判断结果 | 运行项目约定的检查。需要代码评审时，`rail review` 由 [cli.py](../scripts/tools/cli.py) 先调用语言包检查，再收集差异和风险清单，供主 Agent 审阅 |
 | 失败处理 | 主 Agent 判断原因和修复权限 | 真实失败由 [failure_limit.py](../scripts/workflow/failure_limit.py) 按卡计数。已确认且获准修复的缺陷，在未熔断时交给 [rail-fix-bug](../skills/fix-bug/SKILL.md)，由主 Agent 收回证据并复验 |
 | 交付 | QA 核对证据，主 Agent 汇总给用户 | 按 `references/milestone.md` 汇总实际改动、验证版本、已验和未验项，列出还需用户判断的事项 |
@@ -74,15 +74,14 @@ flowchart TD
 
 主 Agent 在旧版页面只注入本次指令的受理回执，观察到页面立即显示「运行中」。它保存旧版基线、输入和提示变化，核对确实重现了用户描述的误报，才将 UI-01 标为 Done。若页面一直显示「启动中」，就先查版本和输入，UI-02 暂不开工。
 
-### UI-02　委派修改，主 Agent 验收
+### UI-02　原生子 Agent 修改，主 Agent 验收
 
-UI-01 验收后，主 Agent 校验本批，将 UI-02 从 Todo 移入 In Progress，回读确认后才按 `executor: owl-delegate` 派发一次。先认领再派发，能让下一次会话看出这张卡可能已在执行。
+UI-01 验收后，主 Agent 校验本批，将 UI-02 从 Todo 移入 In Progress，回读确认后才按 `executor: native` 派发一次。先认领再派发，能让下一次会话看出这张卡可能已在执行。
 
 | 参与者 | 这次具体做什么 |
 | --- | --- |
-| 主 Agent | 核实当前 `medium` 档候选全部获准接收材料和修改指定文件。只发送本卡目标、A1～A3 和下列三个文件 |
-| `owl-delegate` | 从获准候选中选择具体执行者，交给它处理任务并返回结果 |
-| 受托执行者 | 只能读写 `src/start/status.ts`、`src/feedback/match.ts` 和 `src/messages/zh.ts`，修正页面逻辑和文案 |
+| 主 Agent | 核实本卡范围与授权边界，只传递本卡目标、A1～A3 和下列三个文件 |
+| 宿主原生子 Agent（`native`） | 仅读写 `src/start/status.ts`、`src/feedback/match.ts` 和 `src/messages/zh.ts`，修正页面逻辑和文案 |
 | 主 Agent | 对照派发前的文件检查实际差异，在本地模拟 UI-T1～UI-T5，逐项验收 A1～A3，更新原卡 |
 
 假设委派返回 `completed`。主 Agent 重放 UI-T3，第 5 秒页面显示「启动失败」，第 6 秒又显示「运行中」。**最后一帧看起来正确，第 5 秒却误报了失败。** UI-02 仍在 In Progress，UI-03 继续等待。
@@ -182,7 +181,7 @@ Rail 有 **2 个工作流 Skill（`rail-plan`、`rail-run`）和 4 个独立工�
 | [rail-review](../skills/review/SKILL.md) | 需要评审改动 | 收集检查结果和差异，判断是否符合需求，列出问题及未覆盖范围 |
 | [rail-commit](../skills/commit/SKILL.md) | 用户授权提交 | 逐笔核对暂存内容和对应版本的验证记录，提交后报告范围。推送另需授权 |
 
-`owl-qa` 和 `owl-delegate` 是两个外部可选 Skill，分别辅助测试设计与长期用例管理、执行获批的委派。宿主原生子 Agent 则由宿主提供。缺少这些能力时，主 Agent 仍可起草用例并执行普通任务，已指定执行者的卡按[异常处理](#exceptions)判断能否接手。
+`owl-qa` 与 `owl-delegate` 是两个外部可选 Skill：`owl-qa` 可辅助测试设计，`owl-delegate` 仅在 L3 高风险代码评审时用于跨模型二审（任务卡默认由 `main` 或宿主原生子 Agent `native` 完成，解析器仍兼容历史 `executor: owl-delegate`）。缺少这些外部能力时，主 Agent 仍可独立完成规划、执行与评审，已指定执行者的卡按[异常处理](#exceptions)判断能否接手。
 
 <a id="layout"></a>
 
@@ -220,11 +219,10 @@ owl-rail/
 ├── hooks.json             Antigravity 工具调用前的钩子配置
 ├── .claude-plugin/        Claude Code 插件清单
 ├── tests/
-│   ├── README.md          用例导览
-│   ├── RULES.md           测试规范与验收命令
+│   ├── AGENTS.md          确定性测试大纲与写法红线
 │   ├── cases/             默认运行的自动化测试
-│   ├── agent/             Codex 会话、行为场景和 projects 演练项目
 │   └── ci/                本地按需运行的工作流、迁移和发布检查
+├── evals/                 独立的 Skill / Agent 沙盒评测（cases/ 与 projects/）
 ├── .github/workflows/     持续集成和自动发布
 ├── doc/                   正式设计、测试方案与发布指南
 ├── assets/                说明文档使用的图片

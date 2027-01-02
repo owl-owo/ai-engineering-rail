@@ -16,7 +16,7 @@ dev = [
 [tool.ruff]
 target-version = "py39"
 line-length = 100
-src = ["scripts", "language-packs", "tests"]
+src = ["scripts", "language-packs", "tests", "evals"]
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "B", "UP"]
@@ -31,5 +31,5 @@ files = ["scripts", "language-packs"]
 [tool.pytest.ini_options]
 testpaths = ["tests/cases"]
 pythonpath = [".", "tests"]
-norecursedirs = ["agent", "node_modules", "build", "dist", ".git", ".venv", "__pycache__"]
+norecursedirs = ["node_modules", "build", "dist", ".git", ".venv", "__pycache__"]
 addopts = "-v"

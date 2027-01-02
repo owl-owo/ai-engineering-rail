@@ -1,4 +1,0 @@
-node_modules/
-.agents/.circuit_breaker.json
-
-kanban/errors.json

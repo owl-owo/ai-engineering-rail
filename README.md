@@ -64,4 +64,4 @@ rail init
 
 ## 了解更多
 
-[设计与文档](doc/README.md) · [计划与交付文件](doc/plan.md) · [工作流验收场景](tests/README.md) · [脚本手册](scripts/README.md)
+[设计与文档](doc/README.md) · [计划与交付文件](doc/plan.md) · [测试大纲](tests/AGENTS.md) · [沙盒评测](evals/README.md) · [脚本手册](scripts/README.md)

@@ -1,4 +1,0 @@
-build/
-.agents/.circuit_breaker.json
-
-kanban/errors.json

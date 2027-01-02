@@ -64,4 +64,4 @@ Runtime Python scripts use the standard library; projects supply their own build
 
 ## Learn more
 
-[Design and documentation](doc/README.md) · [Plan and handoff files](doc/plan.md) · [Acceptance scenarios](tests/README.md) · [Script guide](scripts/README.md) (Chinese)
+[Design and documentation](doc/README.md) · [Plan and handoff files](doc/plan.md) · [Test guide](tests/AGENTS.md) · [Sandboxed evals](evals/README.md) · [Script guide](scripts/README.md) (Chinese)
