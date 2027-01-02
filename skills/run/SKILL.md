@@ -1,54 +1,139 @@
 ---
 name: rail-run
-description: Execute an approved milestone from kanban/PLAN.md and BOARD.md. Use for card dispatch, dependency checks, validation, handoff and failure tracking.
+description: >-
+  Execute approved kanban cards, safely resume in-progress or blocked work
+  across sessions, enforce circuit-breaker failure accounting, and deliver
+  verified milestones. Use when starting authorized cards from `kanban/BOARD.md`,
+  resuming an approved task in a new session, or compiling milestone delivery
+  evidence. Do not use for planning new requirements (`rail-plan`), status
+  queries, casual Q&A, incidental kanban discovery, or standalone tool calls.
 ---
 
-# 按卡执行
+# rail-run: Authorized Card Execution & Safe Recovery
 
-从目标项目根目录运行。`$RAIL_ROOT` 指向本 Skill 的真实目录向上两级的插件根目录。主 Agent 负责核对范围、验收、记账和更新看板。
+Run from the target business project root (`RAIL_ROOT` = two directories above
+this skill's real directory). The main agent owns scope checks, acceptance,
+failure accounting, and board updates. Always reply in the user's language
+while keeping commands, paths, card IDs, and parser anchors exact.
 
-## 开始或切换一张卡
+## Scope & Triage
 
-1. 重新读取已批准的 `kanban/PLAN.md`、`kanban/BOARD.md` 中的目标卡和适用的项目规则。核对当前分支、工作区已有修改、前置交付物和验收标准（AC）。计划决定目标，看板表示状态，实际代码和验收记录用于核实前置结论。发现矛盾先查清，不沿用上一张卡的推断。
-2. 仅选 Todo 或 In Progress 的卡。接手进行中的任务前确认原执行者已停止或完成交接。默认 `single`。跨至少 5 个文件追踪调用链或分析长日志时，按 `research+single` 先只读调研，返回事实、出处和待确认项，再由单个 Agent 实施。
-3. 派发前运行 `python3 "$RAIL_ROOT/scripts/route_check.py" --cards "$IDS"`，`IDS` 为本次完整批次的卡号，用逗号分隔，包含主 Agent 的卡。非零即停，修正后重验。并行前必须读取[并行条件](./references/parallel.md)，核对正在执行的卡和共享资源。改为串行后按实际批次重验。校验通过不会自动认领卡片。
-4. 主 Agent 将开工卡移入 In Progress，保留原边界和 AC。高风险卡若计划指定独立红绿验证，**出题前**必须读取[独立验证流程](./references/red-green.md)，先隔离实现信息，再交接规格。
+| Mode | Trigger | Path | Stop Point |
+| :--- | :--- | :--- | :--- |
+| **Start (`Todo`)** | Approved plan & dev auth; `Todo` cards | Steps 1 -> 2 -> 3 -> 4 | Verified / `Done` |
+| **Resume** | New session on `In Progress`/`Blocked` | Step 1 (`--resume`) -> verify state | Resume, accept, or `Blocked` |
+| **Deliver** | Milestone wrap-up or mid-way handoff | Read [milestone.md](./references/milestone.md) | Evidence-backed report |
+| **Out of Scope** | Status query, Q&A, new planning | Answer read-only or use `rail-plan` | Zero claim or dispatch |
 
-## 一卡一份上下文
+## Core Guardrails
 
-优先在独立、干净的上下文中开始。宿主只能延续同一会话时，切卡前先按下表重新界定任务。若旧假设与当前证据无法分开，停止交接并说明缺口。禁止把整段主会话、其他并发卡的实现过程、无关日志或未经核实的结论传给执行者。
+- **Authorization first**: Require explicit dev approval, a passing
+  `check_plan.py`, and satisfied project restrictions before starting.
+  "Continue" never unlocks blocked cards, swaps executors, or expands scope.
+- **Verify before resume**: Inspect prior request, receipt, diff, and
+  `kanban/errors.json`. Unclear launch state, bare "paused" notes, or partial
+  writes with unknown outcome must move to `Blocked` and stop.
+- **One breaker file, strict halt**: Track failures only in `kanban/errors.json`
+  (never switch paths on write error). **3 consecutive same errors or 8 total
+  card failures** halt immediately — move card, boundary, AC, summary, and
+  fingerprint to `Blocked` for a human. Never change card IDs or clear counts;
+  missing state after known failure halts instead of assuming zero.
+- **Clean context & decoupled tools**: Pass only the target card's minimal
+  handoff, never full chat logs or sibling cards. Pass `rail-fix-bug`,
+  `rail-review`, and `rail-commit` only facts, allowed scope, and verification
+  rules (no card IDs, kanban, or counts); the main agent re-verifies and records.
+- **Parallel safety**: Run 2-3 `parallel` cards max; confirm disjoint paths, no
+  symlink aliases, and no shared DB, port, artifact, or interface conflicts
+  (else serialize as `single`). Workers never write `kanban/BOARD.md` together.
 
-| 交接内容 | 只传本卡必需的信息 |
-| --- | --- |
-| 目标与边界 | 卡号、预期行为、失败条件、本次不做什么 |
-| 授权范围 | 允许修改的路径、禁止触碰的用户改动和共享资源 |
-| 适用约束 | 项目和模块规则、接口约定、该角色可见的信息 |
-| 必要前置结果 | 已核实的提交、接口或产物位置及仍待确认的假设 |
-| 验收方法 | 在哪里执行什么命令、预期观察到什么、缺少哪些前提必须停止 |
+## Workflow
 
-## 按批准的分工执行
+### 1. Re-Verify State & Select Batch
 
-先看原卡记录。主 Agent 已接手就继续做，已暂停就等待用户处理。禁止递归派单或重复派发。受托方、共享材料和读写权限在计划授权内无需逐卡再问。新增委派或越出获批范围时暂停相关操作，说明原因，只确认变化部分并重新校验。
+1. Re-read `kanban/PLAN.md` approvals, `kanban/TEST.md` cases, target
+   `kanban/BOARD.md` cards, and project rules. Check branch, working-tree edits,
+   prerequisites, and AC; resolve contradictions first.
+2. Run read-only checks from the project root (`IDS` = comma-separated batch,
+   including main-agent cards; non-zero stops):
+   ```bash
+   python3 "$RAIL_ROOT/scripts/workflow/check_plan.py"
+   python3 "$RAIL_ROOT/scripts/workflow/check_tasks.py" --cards "$IDS"          # Todo
+   python3 "$RAIL_ROOT/scripts/workflow/check_tasks.py" --resume --cards "$IDS" # In Progress
+   ```
+   Scripts never grant approval. Any tripped entry in `kanban/errors.json` halts
+   immediately; finish moving the card to `Blocked` if an earlier edit broke.
+3. Column rules: `Todo` -> move to `In Progress` (keep route, executor, AC),
+   re-read, launch once. `In Progress` -> check receipt & diff (accept if done,
+   wait if in-flight, continue if main-owned; else `Blocked`). `Blocked` -> log
+   cause/state/unblock terms; after normal unblock, return to `Todo` (unstarted)
+   or `In Progress` (partial work) and re-verify (unrelated approved cards may
+   still run). `Done` -> never rerun; old evidence proves only the old revision.
 
-| `executor` | 校验完整批次后由宿主执行 |
-| --- | --- |
-| 省略或 `main` | 主 Agent 直接完成。 |
-| `native` | 调用获准的宿主原生子 Agent，按宿主返回的实际结果验收。 |
-| `owl-delegate` | 按独立 Skill 的 v1 接口交接，选模和候选切换由该 Skill 负责。 |
+### 2. Scope Clean Context & Execute
 
-前两种不初始化、查询或调用 owl-delegate。换宿主或恢复会话也不得把原生任务自动改为外发。
+1. Prefer a fresh context; when reusing a session, redefine the task with this
+   5-item handoff (stop if old assumptions cannot be separated from facts):
+   **Goal & Boundary** (card ID, expected/fail criteria, out-of-scope);
+   **Authorized Scope** (editable paths, user edits, shared resources);
+   **Constraints** (rules, contracts, visible inputs);
+   **Verified Prerequisites** (commits, interfaces, artifacts, open facts);
+   **Acceptance Method** (commands, expected output, stop triggers).
+2. Follow `route` (`research+single`: read-only research first; when independent
+   red-green isolation is required, read [red-green.md](./references/red-green.md)
+   **before** authoring tests) and `executor`: `main` (default, handles most
+   cards directly) or `native` (approved host subagent). **Do not invoke
+   `owl-delegate` for task card dispatch** (reserved for L3 cross-model review
+   only; if a legacy card carries `executor: owl-delegate`, read
+   [delegate.md](./references/delegate.md) to take over or block). Log request
+   ID, executor, scope, and output path; never recursively dispatch,
+   redispatch, swap executors, or expand scope.
 
-**仅限 owl-delegate 卡。** 每项委派发起一次 `run`。只允许一个目标时用 `--target`，按难度使用 `--tier` 前核对该档全部候选均获授权。用 `task` 传目标和 AC，`scope` 仅列必要且获准共享的文件，不能照搬卡片目录。默认只读，写入时逐个列出获准修改的 UTF-8 文件。命令、删除、改名、构建和测试留给当前宿主内有权限的执行者。
+### 3. Handle Failures & Circuit Breaker
 
-- 收到成果（含 `completed`）后，主 Agent 按下节验收。候选跳过不逐个计失败。
-- 执行前能力缺失或返回 `unavailable`，明确未启动且无写入时，主 Agent 在原卡记一行原因并接手普通任务，保持 In Progress，保留原分工、AC 和计数。指定执行者或要求独立意见时暂停告知用户。
-- `invalid`、配置或授权不符时暂停并说明，不外发越权材料。`failed`、`unknown`、超时、无响应或部分写入时，在原卡注明原因和「已暂停，等待用户处理」，保留现场并通知用户。禁止自动重试、接手或回滚。
+1. Separate real defects, environment issues, expected red tests, incomplete
+   review bundles, and spec conflicts. Never auto-fix from read-only review, and
+   never count incomplete bundles as test failures.
+2. For confirmed, authorized defects (not tripped), invoke `rail-fix-bug` with
+   repro steps, expected vs. actual diff, allowed files, logs, and regression
+   needs (missing fix skill -> `Blocked`), then re-run failed step and all AC.
+3. Run intermediate gates without `--card` and unset `CARD_ID`:
+   ```bash
+   env -u CARD_ID bash scripts/checks/check_all.sh
+   ```
+   Use `--card "$ID" --final` ONLY when all other AC pass and the gate is last
+   (a passing gate does not excuse failed business AC).
+4. Record each real failure once serially with unique `EVENT` (reuse on copies
+   of the same run; new ID only on a new run):
+   ```bash
+   python3 "$RAIL_ROOT/scripts/workflow/failure_limit.py" record \
+     --card "$ID" --event-id "$EVENT" --log-file "$LOG"
+   ```
+   Keep `  - 失败记录: <EVENT>` on the card (exact parser anchor; no counts).
+   Exit `0` means recorded and not tripped (fix root cause first); non-zero halts.
 
-## 验收与故障处理
+### 4. Accept, Reset & Deliver
 
-- 对照开工时的状态检查暂存、未暂存和未跟踪文件，区分自己的修改与用户工作。逐项核对 AC。需要评审时使用 rail-review 的检查结果，补跑项目另有要求的门禁。同一快照、同一条件且证据完整时才可复用。记录目录、命令、退出码、测试数、未执行项和剩余风险。
-- 先区分真实失败、预期中的红灯和材料缺口。按计划复现的预期红灯单列。仅评审材料不完整时先补审，禁止把它当作测试失败重复记账。真实失败保留原始日志，工具缺失或检查跳过不得记作通过。
-- 一次真实失败由主 Agent 串行记录一次。项目门禁已记账时核对结果，不再重复。否则以真实日志运行 `python3 "$RAIL_ROOT/scripts/circuit_breaker.py" record --card "$ID" --log-file "$LOG"`。返回 0 只表示已记账且尚未熔断。先查根因、改变修复依据再重试。
-- 记账非零立即停下，核实消息、计数和看板。输入或写入出错时先恢复记录的一致性。**同错连续 3 次或单卡累计失败 8 次**立即停止，将卡片、边界、AC、错误摘要和指纹移入 Blocked 并报告。等待人工处理，禁止换卡号或清计数继续尝试。
-- 逐项验收通过后，若门禁尚未重置，执行 `python3 "$RAIL_ROOT/scripts/circuit_breaker.py" reset --card "$ID"`。重置不移动看板。按授权用 rail-commit 逐笔验收和提交，核对交付物后再更新 Done。没有提交授权时记录未提交范围，若提交属于 AC 则不能标为完成。
-- 遇到阻塞或成本超限立即报告，不等里程碑结束。里程碑交付或中途移交时必须读取[交付与异常复盘模板](./references/milestone.md)，汇总目标达成情况、逐卡变更和验收证据、重复失败指纹、成本及后续改进。无可靠用量时标记未知。
+1. Diff against start state (separate agent vs. user edits), verify every AC and
+   `kanban/TEST.md` case (never alter approved expectations), use `rail-review`
+   in a fresh read-only context when review is needed (record isolation mode),
+   and log commands, exit codes, test counts, unrun items, and risks.
+2. Once all AC pass, reset the breaker if the final gate did not already reset:
+   ```bash
+   python3 "$RAIL_ROOT/scripts/workflow/failure_limit.py" reset \
+     --card "$ID" --accepted
+   ```
+   If reset fails, keep `In Progress` and report. On success, remove the active
+   `失败记录:` line, commit via `rail-commit` if authorized (unauthorized commit
+   AC cannot mark `Done`), then move the card to `Done`.
+3. Report blockers or budget overruns immediately; for milestone delivery or
+   mid-way handoff, read [milestone.md](./references/milestone.md).
+
+## Resources
+
+- [references/delegate.md](./references/delegate.md): Reserved legacy interface
+  only — read if an existing card still carries `executor: owl-delegate`
+  (takeover or block; do not dispatch new implementation cards externally).
+- [references/red-green.md](./references/red-green.md): Read BEFORE authoring
+  tests when the approved plan requires independent red-green isolation.
+- [references/milestone.md](./references/milestone.md): Read on milestone
+  delivery or mid-way handoff to compile goal attainment, evidence, and risks.

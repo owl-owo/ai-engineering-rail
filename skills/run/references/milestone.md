@@ -1,24 +1,45 @@
-# 里程碑交付与异常复盘
+# Milestone Delivery & Anomaly Retrospective
 
-由主 Agent 汇总。先写里程碑目标达成情况、阻塞和需要人决定的事项，再提供证据。部分完成时只标已验收的卡。信息可以合并，缺失的成本或测试数据不得估算为 0。
+Compiled by the main agent on milestone completion or mid-way handoff. Lead
+with goal attainment, blockers, and decisions needed from the user before
+supporting evidence. For partial completion, mark only verified cards as done.
+Never estimate missing test or cost numbers as zero.
 
-## 1. 目标与实际交付
+Verify against the user's original request, round AC, and `kanban/TEST.md`
+using raw reports from the exact target revision. Separate implementation
+complete, test design coverage, and business-verified ratios (deduplicated
+by business requirement). Mark missing proof as pending and excluded goals as
+out-of-scope; old revisions and `Done` never prove a new revision passes. Note
+whether verification was independent, what is authorized to commit or archive,
+and where raw evidence lives.
 
-- 对照批准的目标，写明已完成、未完成、偏离原计划的部分及其原因。
-- 汇总每张卡的实际范围和可追溯结果。已验收但未授权提交时，保留工作树版本说明，不虚构提交号。
+## 1. Goals & Delivered Scope
 
-| 卡号及状态 | 实际变更与提交号或快照 | AC、命令与退出码 | 测试数与未执行项 | 剩余风险或决定 |
-| --- | --- | --- | --- | --- |
-| 填入实际卡号 | 标明文件范围和版本 | 每条 AC 关联证据 | 区分通过、失败、跳过及原因 | 影响、责任人和后续动作 |
+- State achieved, unfinished, and deviated items vs. approved plan with causes.
+- Summarize every card's actual scope and traceable proof (when verified but
+  uncommitted, record working-tree state without fabricating commit SHAs).
 
-## 2. 异常与恢复
+| Card & Status | Actual Scope & Commit / Snapshot | AC, Command & Exit Code | Tests & Unrun Items | Remaining Risk / Decision |
+| :--- | :--- | :--- | :--- | :--- |
+| `<card-id>` | `<files & rev/tree>` | `<AC -> evidence>` | `<pass/fail/skip + reason>` | `<impact, owner, next step>` |
 
-- 归并重复出现的失败指纹。列出涉及卡片、失败步骤、次数、根因、修复和复验结果。没有异常写明无，根因未确认则写明假设及验证方法。
-- 对仍在 Blocked 的卡，记录触发阈值、可复现输入、已尝试的处理、影响的后续卡和恢复条件。日志只摘录必要且已脱敏的部分。
-- 区分用于验证用例有效性的预期红灯、真实故障和材料不完整。只统计真实失败，避免把一次失败的多份日志重复累计。
+## 2. Anomalies & Recovery
 
-## 3. 成本与后续改进
+- Group recurring failure fingerprints: affected cards, failing step, count,
+  root cause, fix, and re-verification result (write `none` if clear; mark
+  unconfirmed causes as hypotheses + verification method).
+- For remaining `Blocked` cards: record threshold hit, reproducible input,
+  attempts tried, impacted downstream cards, and unblock criteria (redact logs).
+- Separate expected red verification runs, real failures, and incomplete
+  review bundles; count only real failures without double-counting log copies.
 
-- 记录可获得的耗时、失败重试次数、输入与输出 Token、缓存使用及费用，注明数据来源和统计范围。区分卡片与里程碑总量，不将缓存量重复计入。无可靠记录时写“未知”，不据此排名。
-- 若任务成功但消耗异常，指出有证据支持的原因，如重复读取整段日志、反复执行同一快照的门禁。超出预算立即报告。
-- 列出待补的回归测试、候选规则及需继续观察的问题。每条关联原任务或指纹，区分项目特例和可复用经验。交给 rail-prune 复核后再决定是否改动规则。
+## 3. Cost & Follow-Up Improvements
+
+- Include verifiable timing, retry counts, or host-reported token/cost metrics
+  with source when available; otherwise write `unknown` or omit (never guess
+  or rank without reliable data). Flag abnormal waste with concrete evidence
+  (e.g., repeatedly running identical gates on the same snapshot).
+- List missing regression tests, candidate rule updates, and open watch items
+  linked to task IDs or fingerprints, distinguishing project-specific notes
+  from reusable lessons. Propose rule updates for human review before
+  changing any rule files.

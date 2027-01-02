@@ -1,7 +1,8 @@
-"""Self-contained Python language pack runner for `ai-engineering-rail`."""
+"""Self-contained Python language pack runner for `owl-rail`."""
 
 from __future__ import annotations
 
+import os
 import re
 import shutil
 import subprocess
@@ -20,9 +21,45 @@ REVIEW_EXTENSIONS = (".py", ".pyi")
 REVIEW_FILES = ("pyproject.toml", "ruff.toml", "setup.py")
 
 
-def detect(project_dir: Path) -> bool:
-    """Detect whether project_dir is a Python project."""
+def detect_config(project_dir: Path) -> bool:
     return (project_dir / "pyproject.toml").is_file() or (project_dir / "setup.py").is_file()
+
+
+def detect_source(project_dir: Path) -> bool:
+    extensions = {".py"}
+    if any(p.is_file() and p.suffix.lower() in extensions for p in project_dir.iterdir()):
+        return True
+    ignored = {
+        ".git",
+        ".venv",
+        "venv",
+        "__pycache__",
+        "node_modules",
+        "build",
+        "dist",
+        "examples",
+        "vendor",
+        ".pytest_cache",
+        ".mypy_cache",
+        ".ruff_cache",
+    }
+    for folder in ("src", "tests"):
+        for directory, children, files in os.walk(project_dir / folder):
+            if Path(directory) == project_dir / "tests/agent" and "projects" in children:
+                children.remove("projects")
+            children[:] = [
+                name for name in children if name not in ignored and not name.startswith(".")
+            ]
+            if any(
+                Path(name).suffix.lower() in extensions and (Path(directory) / name).is_file()
+                for name in files
+            ):
+                return True
+    return False
+
+
+def detect(project_dir: Path) -> bool:
+    return detect_config(project_dir) or detect_source(project_dir)
 
 
 def _read_text_safe(path: Path) -> str:

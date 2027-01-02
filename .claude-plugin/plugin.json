@@ -1,9 +1,8 @@
 {
-  "name": "ai-engineering-rail",
-  "version": "0.2.1",
-  "description": "Five engineering skills with host-selected models, deterministic checks and independent language packs",
+  "name": "owl-rail",
+  "description": "Six engineering skills with host-selected models, deterministic checks and independent language packs",
   "author": {
     "name": "owl-owo"
   },
-  "repository": "https://github.com/owl-owo/ai-engineering-rail"
+  "repository": "https://github.com/owl-owo/owl-rail"
 }

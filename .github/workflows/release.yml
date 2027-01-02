@@ -14,109 +14,45 @@ jobs:
       ref: ${{ github.sha }}
       base: ${{ github.event.before }}
 
-  prepare:
+  release:
     needs: check
+    if: github.event.forced == false && github.event.deleted == false
     runs-on: ubuntu-latest
     concurrency:
       group: release-main
       cancel-in-progress: false
     permissions:
       contents: write
-      pull-requests: write
-      issues: write
-    outputs:
-      candidate_sha: ${{ steps.candidate.outputs.sha }}
+      pull-requests: read
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
           ref: ${{ github.sha }}
+          fetch-depth: 0
           persist-credentials: false
-      # Only this step may create a tag or release, always at the checked SHA.
-      - id: decision
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: python3 scripts/release_guard.py
-      - id: release
-        if: steps.decision.outputs.mode == 'candidate'
-        uses: googleapis/release-please-action@27f1e904f8f8f51ba798e71484ab92895a74d0dc # v5.0.4
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
         with:
-          skip-github-release: true
-      - id: candidate
-        if: steps.release.outputs.prs_created == 'true'
+          node-version: "26.13.1"
+      - name: Publish the checked develop merge
         env:
-          GH_TOKEN: ${{ github.token }}
-          # GitHub evaluates env even when an unchanged PR skips this step.
-          PR_NUMBER: ${{ fromJSON(steps.release.outputs.pr || '{}').number }}
-        shell: python
+          GITHUB_TOKEN: ${{ github.token }}
+        shell: bash
         run: |
-          import base64
-          import json
-          import os
-          import re
-          import subprocess
-          import time
+          set -euo pipefail
+          repo="repos/$GITHUB_REPOSITORY"
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          gh api "$repo/commits/$GITHUB_SHA/pulls" | jq -e '
+            any(.[]; .merged_at != null and .merge_commit_sha == env.GITHUB_SHA
+              and .base.ref == "main" and .head.ref == "develop"
+              and .head.repo.full_name == env.GITHUB_REPOSITORY)
+          ' >/dev/null || { echo "::error::Expected a merged develop → main PR"; exit 1; }
 
-          repo = os.environ["GITHUB_REPOSITORY"]
-          number = os.environ["PR_NUMBER"]
-
-
-          def api(path, method="GET", **data):
-              command = ["gh", "api", "-X", method, f"repos/{repo}/{path}"]
-              if data:
-                  command += ["--input", "-"]
-              return json.loads(subprocess.check_output(command, input=json.dumps(data).encode()))
-
-
-          # The PR API may briefly report the former head after a bot update.
-          branch = "release-please--branches--main"
-          for delay in (0, 1, 2, 4, 8):
-              time.sleep(delay)
-              pr = api(f"pulls/{number}")
-              head = pr["head"]
-              if head["repo"]["full_name"] != repo or head["ref"] != branch:
-                  raise ValueError("Unexpected release branch")
-              sha = api(f"git/ref/heads/{branch}")["object"]["sha"]
-              if sha == head["sha"]:
-                  break
-          else:
-              raise ValueError("Release PR and branch still disagree")
-
-          if not re.fullmatch("[0-9a-f]{40}", sha):
-              raise ValueError("Invalid source SHA")
-
-          # The first tag is v0.1, and the target tag only exists after publication.
-          # Link both generated headings to the unmodified candidate snapshot.
-          prefix = f"https://github.com/{repo}/compare/"
-          heading = f"## [0.2.0]({prefix}v0.1.0...v0.2.0)"
-          if pr["body"] and heading in pr["body"]:
-              if (
-                  pr["state"] != "open" or pr["base"]["ref"] != "main"
-                  or pr["user"]["login"] != "github-actions[bot]"
-              ):
-                  raise ValueError("Unexpected release PR")
-              path = "contents/CHANGELOG.md"
-              file = api(f"{path}?ref={sha}")
-              log = base64.b64decode(file["content"]).decode()
-              if log.count(heading) != 1 or pr["body"].count(heading) != 1:
-                  raise ValueError("Expected one matching release heading in both files")
-              fixed = f"## [0.2.0]({prefix}v0.1...{sha})"
-              api(f"pulls/{number}", "PATCH", body=pr["body"].replace(heading, fixed))
-              result = api(
-                  path, "PUT", branch=head["ref"], sha=file["sha"],
-                  message="docs(release): 修正首发比较链接",
-                  content=base64.b64encode(log.replace(heading, fixed).encode()).decode(),
-              )
-              sha = result["commit"]["sha"]
-
-          if not re.fullmatch("[0-9a-f]{40}", sha):
-              raise ValueError("Invalid candidate SHA")
-          with open(os.environ["GITHUB_OUTPUT"], "a") as output:
-              print(f"sha={sha}", file=output)
-
-  candidate:
-    needs: prepare
-    if: needs.prepare.outputs.candidate_sha != ''
-    uses: ./.github/workflows/ci.yml
-    with:
-      ref: ${{ needs.prepare.outputs.candidate_sha }}
-      base: ${{ github.sha }}
+          main=$(gh api "$repo/git/ref/heads/main" --jq .object.sha)
+          if [[ "$main" != "$GITHUB_SHA" ]]; then
+            echo "::notice::main moved since CI. Skipping this release."
+            exit 0
+          fi
+          npx --yes semantic-release@26.0.3 --branches main --success false --fail false --plugins \
+            @semantic-release/commit-analyzer \
+            @semantic-release/release-notes-generator \
+            @semantic-release/github

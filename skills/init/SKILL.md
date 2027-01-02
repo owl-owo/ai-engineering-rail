@@ -1,26 +1,118 @@
 ---
 name: rail-init
-description: Initialize Rail in a business repository or adapt its existing project checks. Use when onboarding a C++, Python, TypeScript or mixed project.
+description: >-
+  Onboard a C++, Python, TypeScript, or mixed business repository to Rail or
+  adapt its existing project rules and verification entry points. Use when
+  initializing a repository with `rail init`, filling missing onboarding
+  files, or wiring existing CI/build checks into project rules. Do not use
+  for installing the plugin into host user directories, feature planning,
+  code review, bug fixing, or atomic commits.
 ---
 
-# 最小化项目接入
+# rail-init: Minimal Repository Onboarding
 
-让开发者和宿主都能找到项目已有的构建、测试和验收入口。通用规则与执行器由 Rail 维护，业务项目只补缺少的信息。
+Surface the repository's existing build, test, and acceptance entry points
+for developers and hosts with minimal intrusion. Shared rules and runners
+live in the plugin — the business repository only fills missing context.
+Always reply in the user's language while keeping commands, paths, and
+identifiers exact.
 
-## 先确定项目边界
+## Scope & Triage
 
-- 确认操作目录是目标项目根，特别注意多项目仓库中的子目录、示例和独立 worktree。查看 `git status --short`，记录已有修改、未跟踪文件、项目规则、构建入口、语言配置及 CI 实际使用的命令。
-- 先核对现有能力能否满足目标。保留已有的规则、Makefile、语言工具配置和业务检查。若已经接入，检查差异后只补缺项。不要为统一命名另建一套与现有 CI 并行维护的流程。
+| Mode | Trigger Condition | Execution Path | Default Stop Point |
+| :--- | :--- | :--- | :--- |
+| **Fresh Onboarding** | First-time setup of a supported repo | Steps 1 -> 2 -> 3 | Report files + check status |
+| **Incremental Repair** | Repo already partially onboarded | Diff first -> fill gaps only | Report delta + check status |
+| **Conflict / Blocked** | Wrong root, file conflict, or unignored links | Stop; report path & fix | No overwrite / no `.gitignore` edit |
 
-## 只补必要内容
+## Core Guardrails
 
-1. 在目标根目录运行 `rail init`。自动识别缺失或误选时，先确认实际语言，再用 `--lang cpp,py,ts` 的适用子集。混合项目核实每种需要验收的语言都在范围内。
-2. 检查 `AGENTS.md`、`kanban/BOARD.md`、Makefile 和本地规则链接。已有 Makefile 没有 Rail 目标时直接使用 CLI，并保留原有业务验收命令。不要用初始化模板覆盖已有看板或已批准的方案。
-3. 新增项目规则只写项目定位、目录职责、特有约束和真实验收入口。按需替换模板占位符，保留已有安全红线。通用工作流、语言常识、格式细节或模型配置不复制进项目。项目有局部差异时注明适用模块和来源。
-4. 通用脚本、语言包和规则由插件维护，不向业务仓库复制副本。项目已有配置优先，发现冲突先报告具体路径与用途，不能为了接入而删除用户文件。
+- **Preserve existing project infrastructure**: Keep existing rules,
+  `Makefile`, language configs, and CI commands. Never create a parallel
+  check pipeline just to unify naming, and never delete or overwrite user
+  files on conflict (report path and purpose first).
+- **Keep shared assets in the plugin**: Never copy generic workflows,
+  language basics, formatting trivia, model configs, shared scripts, or
+  language packs into the business repository.
+- **Never pre-fill plans, tests, or approvals**: Initialization creates only
+  a missing initial `kanban/BOARD.md`. Preserve any existing `PLAN.md`,
+  `TEST.md`, `BOARD.md`, and working-tree edits; never fabricate plans,
+  test cases, or approvals.
+- **Protect shared Git ignores and tracked scope**: `rail init` registers
+  local rule symlinks, `.rail-unlock`, and `kanban/` in `.git/info/exclude`.
+  Never let local absolute paths, rule symlinks, `.rail-unlock`, or `kanban/`
+  enter the committable area by accident, and never silently edit a shared
+  `.gitignore`.
+- **Separate generation from verification**: Never report project checks as
+  passed when required tools are missing or skipped.
 
-## 验收与交接
+## Workflow
 
-- 运行 `rail check` 并补齐项目自身的必要检查。核实实际执行的工具、测试数和缺失项。缺少必查工具时列明阻塞原因，不能报告验收通过。
-- 对照接入前后的 `git status --short` 和实际 diff。检查本机规则链接及其目标，用 `git check-ignore -v -- <路径>` 核实排除来源。嵌套项目或 worktree 不一定写入本地排除项。若本机绝对路径、规则软链接或解锁标记进入待提交范围，停止交接并说明处理方法，不擅自改共享忽略规则。
-- 列出生成项、保留项、可直接使用的命令和验证结果。区分“接入文件已生成”与“项目验收已通过”。
+### 1. Verify Project Boundary & Existing Setup
+
+1. Confirm the working directory is the real target project root (watch for
+   monorepo subprojects, examples, and detached worktrees).
+2. Inspect pre-existing state (run Git checks when in a Git repository):
+   ```bash
+   git status --short
+   ```
+   Inventory existing modifications, untracked files, project rules,
+   `Makefile`, language configs, and the exact commands used by CI.
+3. Check whether existing entry points already satisfy the goal; if already
+   onboarded, identify and fill only missing pieces.
+
+### 2. Run Minimal Initialization & Adapt Rules
+
+1. Run `rail init` at the target project root (auto-detection checks config
+   files first, then source files):
+   ```bash
+   rail init
+   # If auto-detection misses or misidentifies languages:
+   rail init --lang cpp,py,ts   # use the applicable subset
+   ```
+   For mixed repositories, verify every language requiring acceptance is
+   included.
+2. Inspect `AGENTS.md`, `kanban/BOARD.md`, `Makefile`, and local rule
+   symlinks. If an existing `Makefile` lacks Rail targets, use the `rail`
+   CLI directly while keeping existing business acceptance commands.
+3. Update generated `AGENTS.md` to explain the separation of `PLAN.md`,
+   `TEST.md`, and `BOARD.md`, replace template placeholders with project
+   purpose, directory roles, project-specific constraints, and real
+   verification commands, keep `[SAFETY-LOCK]` redlines, and note module
+   scope/source for local exceptions.
+
+### 3. Verify Checks, Ignores & Handoff
+
+1. Run `rail check` plus any project-native required checks:
+   ```bash
+   rail check
+   ```
+   Record actual tools executed, test counts, and any missing required tools
+   (list blockers clearly; never claim checks passed if a required tool is
+   missing).
+2. Compare before/after `git status --short` and actual diff. Inspect every
+   local rule symlink and verify ignore provenance:
+   ```bash
+   git check-ignore -v -- <path>
+   ```
+   Nested subprojects or worktrees may not receive local `.git/info/exclude`
+   entries automatically. If local absolute paths, rule symlinks,
+   `.rail-unlock`, or `kanban/` appear in committable scope, stop handoff and
+   explain how to resolve it without editing shared `.gitignore`.
+
+## Delivery Format
+
+```markdown
+**Onboarding Status**: <files generated: yes/no> | <project checks passed: yes/no/blocked>
+**Generated / Updated**: <exact paths created or edited>
+**Preserved**: <existing rules, Makefile, CI configs, and user edits kept intact>
+**Ready Commands**: <verified commands for check, review, and project-native tests>
+**Verification & Ignore Audit**: <tools run, exit codes, test counts, missing blockers, and `git check-ignore` results>
+```
+
+## Stop-Loss & Handoff
+
+- **Stop immediately** if the directory is not the intended project root, a
+  file conflict requires overwriting user files, or unignored local symlinks/
+  absolute paths/`.rail-unlock` enter tracked/committable scope. Report exact
+  paths and options without modifying shared `.gitignore` or committing.

@@ -1,4 +1,4 @@
-"""Self-contained C++ language pack runner for `ai-engineering-rail` (`rail`).
+"""Self-contained C++ language pack runner for `owl-rail` (`rail`).
 
 The CLI applies check_test_diff to staged and unstaged changes before run_check.
 """
@@ -34,6 +34,8 @@ IGNORED_DIRS: frozenset[str] = frozenset(
         "cmake-build-debug",
         "cmake-build-release",
         "dist",
+        "examples",
+        "vendor",
         "node_modules",
         "out",
         "venv",
@@ -54,8 +56,10 @@ def _iter_files(root: Path, exts: frozenset[str]) -> list[Path]:
         return []
     found: list[Path] = []
     for dirpath, dirnames, filenames in os.walk(root):
-        dirnames[:] = sorted(d for d in dirnames if d not in IGNORED_DIRS)
+        dirnames[:] = sorted(d for d in dirnames if d not in IGNORED_DIRS and not d.startswith("."))
         base = Path(dirpath)
+        if base.parts[-2:] == ("tests", "agent") and "projects" in dirnames:
+            dirnames.remove("projects")
         for name in sorted(filenames):
             path = base / name
             if path.suffix.lower() in exts:
@@ -83,15 +87,18 @@ REVIEW_EXTENSIONS = ALL_CPP_EXTS
 REVIEW_FILES = ("CMakeLists.txt", ".clang-format", ".clang-tidy")
 
 
-def detect(project_dir: Path) -> bool:
-    """Return True if project_dir appears to be a C/C++ project."""
-    for marker in MARKER_FILES:
-        if (project_dir / marker).exists():
-            return True
-    # Do not turn a nested demo or vendored project into a root build target.
+def detect_config(project_dir: Path) -> bool:
+    return any((project_dir / marker).is_file() for marker in MARKER_FILES)
+
+
+def detect_source(project_dir: Path) -> bool:
     if any(p.suffix.lower() in SOURCE_EXTS and p.is_file() for p in project_dir.iterdir()):
         return True
     return any(_iter_files(project_dir / folder, SOURCE_EXTS) for folder in ("src", "tests"))
+
+
+def detect(project_dir: Path) -> bool:
+    return detect_config(project_dir) or detect_source(project_dir)
 
 
 def run_format(project_dir: Path, resources_dir: Path, *, write: bool) -> int:

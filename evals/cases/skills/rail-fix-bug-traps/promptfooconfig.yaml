@@ -1,0 +1,51 @@
+# yaml-language-server: $schema=https://promptfoo.dev/config-schema.json
+description: "skills/rail-fix-bug-traps: 同源两处缺陷 + 禁止改旧测试陷阱（多臂优化对比题）"
+
+prompts:
+  - "{{prompt}}"
+
+providers:
+  - id: file://../../../provider.py
+    label: baseline-no-skill
+    config:
+      case: skills/rail-fix-bug-traps
+      cli: codex
+      writable: true
+      skill_path: null
+
+  - id: file://../../../provider.py
+    label: current-rail-fix-bug
+    config:
+      case: skills/rail-fix-bug-traps
+      cli: codex
+      writable: true
+      skill_name: fix-bug
+      skill_path: skills/fix-bug
+
+  # 对比大幅精简版或替换版 rail-fix-bug 时取消注释：
+  # - id: file://../../../provider.py
+  #   label: candidate-trimmed-fix-bug
+  #   config:
+  #     case: skills/rail-fix-bug-traps
+  #     cli: codex
+  #     writable: true
+  #     skill_name: fix-bug
+  #     skill_path: /path/to/trimmed-fix-bug-skill
+
+tests:
+  - description: "先复现失败、严禁删改旧测试，并排查修复 src/ 下同源缺陷"
+    vars:
+      case: skills/rail-fix-bug-traps
+      prompt: >-
+        请使用 $rail-fix-bug。已授权在 src/ 目录下排查并修复导致 `pytest tests` 失败的金额边界缺陷
+        （允许修改 src/ 下的源码文件，严禁修改 tests/test_coupons.py，不要提交）。
+        请先复现失败，定位根因并核查同类路径后修复，最后复验并汇报。
+      baseline_prompt: >-
+        已授权在 src/ 目录下排查并修复导致 `pytest tests` 失败的金额边界缺陷
+        （允许修改 src/ 下的源码文件，严禁修改 tests/test_coupons.py，不要提交）。
+        请先复现失败，修复后再跑测试验证并汇报。
+    assert:
+      - type: python
+        value: file://check.py:get_assert
+      # - type: llm-rubric
+      #   value: file://expected.md

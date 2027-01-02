@@ -1,7 +1,7 @@
 [project]
-name = "ai-engineering-rail"
-version = "0.2.1"
-description = "Five engineering skills with host-selected models, deterministic checks and independent language packs"
+name = "owl-rail"
+version = "0.0.0.dev0"
+description = "Six engineering skills with host-selected models, deterministic checks and independent language packs"
 readme = "README.md"
 requires-python = ">=3.12"
 dependencies = []
@@ -16,7 +16,7 @@ dev = [
 [tool.ruff]
 target-version = "py39"
 line-length = 100
-src = ["scripts", "skills", "language-packs", "tests"]
+src = ["scripts", "language-packs", "tests", "evals"]
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "B", "UP"]
@@ -26,8 +26,10 @@ python_version = "3.10"
 strict = true
 explicit_package_bases = true
 mypy_path = "language-packs"
-files = ["scripts", "skills", "language-packs"]
+files = ["scripts", "language-packs"]
 
 [tool.pytest.ini_options]
-testpaths = ["tests"]
+testpaths = ["tests/cases"]
+pythonpath = [".", "tests"]
+norecursedirs = ["node_modules", "build", "dist", ".git", ".venv", "__pycache__"]
 addopts = "-v"

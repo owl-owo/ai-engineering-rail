@@ -5,7 +5,7 @@ on:
   workflow_call:
     inputs:
       ref:
-        description: Commit or candidate branch to check
+        description: Commit SHA to check
         required: true
         type: string
       base:
@@ -35,13 +35,14 @@ jobs:
       - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
         with:
           node-version: "24"
-      - name: Install demo toolchains
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y cmake clang-format clang-tidy
-          npm ci --prefix examples/ts-smoke-demo
-      - name: Run deterministic gate check
+      - name: Run gate checks and pytest on tests/cases only
         env:
           # For a PR, HEAD is GitHub's test merge into the target branch.
           RAIL_GUARD_BASE: ${{ inputs.base || github.event.pull_request.base.sha }}
-        run: bash scripts/gate_check.sh
+          # Only a main PR or its checked push can use an exact migration.
+          # This reviewed migration is valid only for the base and tests tree below.
+          RAIL_TEST_MIGRATION: >-
+            ${{ ((github.event_name == 'pull_request' && github.base_ref == 'main') ||
+                 (github.event_name == 'push' && github.ref == 'refs/heads/main' && inputs.ref == github.sha))
+                && (vars.RAIL_TEST_MIGRATION || 'e24a8edf30255884569b9b665a508dda74492230:a406ba2ca476bb279116dbe46fa4d73d42b14ef2') || '' }}
+        run: bash scripts/checks/check_all.sh
