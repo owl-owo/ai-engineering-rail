@@ -105,7 +105,7 @@ unlink_dir() {
   fi
 }
 
-SKILLS=(plan run init fix-bug review commit prune)
+SKILLS=(plan run init fix-bug review commit)
 
 skill_entry() {
   echo "rail-$1"

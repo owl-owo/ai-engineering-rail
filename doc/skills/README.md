@@ -23,4 +23,4 @@
 | `rail-review` | 已迁移纯英文 + 译本 | [review/README.md](review/README.md) | [skills/review/SKILL.md](../../skills/review/SKILL.md) |
 | `rail-init` | 已迁移纯英文 + 译本 | [init/README.md](init/README.md) | [skills/init/SKILL.md](../../skills/init/SKILL.md) |
 
-*(剩余 Skill — `prune` — 将在下一轮按同样模式补齐纯英文运行时与本目录中文译本。)*
+全部 6 个注册 Skill 均已统一为纯英文运行时与本目录中文译本。

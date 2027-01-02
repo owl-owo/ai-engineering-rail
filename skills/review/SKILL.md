@@ -6,7 +6,7 @@ description: >-
   Use when reviewing working-tree diffs, staged changes, branches, pull
   requests, or completed edits handed off by an upstream caller. Do not use
   for bug fixing, atomic Git commits, pre-implementation feature planning,
-  repository initialization, or prompt rule pruning.
+  or repository initialization.
 ---
 
 # rail-review: Evidence-First Code Review

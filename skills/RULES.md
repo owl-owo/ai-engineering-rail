@@ -23,24 +23,24 @@ Where these guardrails conflict with upstream `skill-creator` defaults, **these 
    - Use only standard YAML `name` and `description` in frontmatter (no host-specific `allowed-tools`, `hooks`, or macro preprocessors);
    - Runtime helper scripts must use **Python 3 standard library only** (zero third-party dependencies) and pass `mypy --strict`.
 2. **Plugin manifest and link validation** (see [`scripts/checks/check_plugin.py`](../scripts/checks/check_plugin.py)):
-   - `name` must be lowercase kebab-case matching the exact 7 registered entries: `rail-plan`, `rail-run`, `rail-init`, `rail-fix-bug`, `rail-review`, `rail-commit`, `rail-prune`;
+   - `name` must be lowercase kebab-case matching the exact 6 registered entries: `rail-plan`, `rail-run`, `rail-init`, `rail-fix-bug`, `rail-review`, `rail-commit`;
    - Every `./` relative link inside a skill must resolve to an existing file;
    - Required workflow references (`skills/plan/references/handoff-artifacts.md` and `skills/run/references/{delegate,red-green,milestone}.md`) must exist and be non-empty;
    - Keep [`rules/AGENTS.md`](../rules/AGENTS.md) strictly `<= 40` lines and `<= 24 KB`; never promote single-skill details into global rules.
 3. **Independent tool decoupling redline** (see [`tests/cases/test_m4_delivery.py`](../tests/cases/test_m4_delivery.py)):
-   - `SKILL.md` for the 4 independent tools (`fix-bug`, `commit`, `review`, `prune`) **must never contain** any of these internal coupling literals:
+   - `SKILL.md` for the 3 independent tools (`fix-bug`, `commit`, `review`) **must never contain** any of these internal coupling literals:
      `kanban/`, `BOARD.md`, `owl-rail`, `rail-plan`, `rail-run`, `任务卡`, `看板`, `原卡`, `按卡`, `卡号`, `CARD_ID`, `workflow/failure_limit`.
    - Describe downstream handoffs in generic engineering terms (e.g., "upstream caller", "independent code review") without coupling to internal workflow mechanics.
 4. **Language separation and safety lock**:
    - Runtime files under `skills/<name>/` (`description`, `SKILL.md` body, and `references/`) must be **pure English**, instructing the agent to reply in the user's language (`Always reply in the user's language`);
    - Human-facing Chinese guides and translations live under `doc/skills/<name>/` (e.g., `README.md`, `guide-zh.md`), **must never be named `SKILL.md`**, and **must never be linked from runtime files under `skills/`**; update the English source first, then sync Chinese translations;
-   - Never weaken existing test assertions or inject `skip` / `only` / `xfail`; never mark `[SAFETY-LOCK]` rules as prune/ablation candidates.
+   - Never weaken existing test assertions or inject `skip` / `only` / `xfail`; never weaken or remove `[SAFETY-LOCK]` rules.
 
 ---
 
 ## 3. Default Skeleton for Multi-Step Engineering SOPs (Default, Not Law)
 
-For multi-step engineering SOP skills (`fix-bug`, `review`, `commit`, `init`, `prune`), start from this 6-section skeleton. **If a skill naturally fits a simpler shape (e.g., a thin router like `rail-run`), deviate with a clear reason — never invent empty sections just to fill slots.**
+For multi-step engineering SOP skills (`plan`, `fix-bug`, `review`, `commit`, `init`), start from this 6-section skeleton. **If a skill naturally fits a simpler shape (e.g., a thin router like `rail-run`), deviate with a clear reason — never invent empty sections just to fill slots.**
 
 ```markdown
 ---
@@ -112,4 +112,4 @@ After `skill-creator` produces a draft, skip subjective wordsmithing and verify 
    - Compare before/after footprint to ensure no unmotivated bloat.
 3. **Trigger & behavioral evaluation**:
    - Run a 20-query bilingual positive/negative trigger eval set to verify cross-language routing accuracy of the pure-English `description`;
-   - Compare 2-3 realistic tasks against baseline (`new` vs. `old` / `without_skill`, see [`doc/evaluation.md`](../doc/evaluation.md) and [`rail-prune`](./prune/SKILL.md)) to verify zero behavioral regression and sound token cost.
+   - Compare 2-3 realistic tasks against baseline (`new` vs. `old` / `without_skill`, using `skill-creator` evals and [`doc/evaluation.md`](../doc/evaluation.md)) to verify zero behavioral regression and sound token cost.

@@ -12,7 +12,7 @@
 
 > 在 monorepo 的 `services/billing` 子项目下接入 Rail，重点核实项目根目录和本地 `.git/info/exclude` 忽略情况。
 
-把插件安装到宿主用户目录（`install.sh`）、开始新需求规划、代码评审、缺陷修复、原子提交或规则剪枝审计，不使用本 Skill。
+把插件安装到宿主用户目录（`install.sh`）、开始新需求规划、代码评审、缺陷修复或原子提交，不使用本 Skill。
 
 ## 阅读目录
 

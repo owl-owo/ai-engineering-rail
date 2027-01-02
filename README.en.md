@@ -49,7 +49,7 @@ Then describe a task in your host, for example:
 
 Use `rail-plan` (standalone or inside native Plan) to clarify and review the approach; after approval, save the three handoff files and run authorized cards with `rail-run`. When resuming, inspect the existing task state and results first. Initialization preserves existing project files and detects languages from configuration, then from source files when no configuration matches. If detection misses a language, see the [setup guide](skills/init/SKILL.md). Failure counts are stored in `kanban/errors.json`; old state files are neither read nor migrated.
 
-## Seven entry points
+## Six entry points
 
 | Entry point | What it does |
 | --- | --- |
@@ -59,7 +59,6 @@ Use `rail-plan` (standalone or inside native Plan) to clarify and review the app
 | [rail-fix-bug](skills/fix-bug/SKILL.md) | Reproduce a defect, trace its cause and verify the fix. |
 | [rail-review](skills/review/SKILL.md) | Collect local checks and change material for review. |
 | [rail-commit](skills/commit/SKILL.md) | Check the index and create authorized atomic commits. |
-| [rail-prune](skills/prune/SKILL.md) | Audit rules and skills and evaluate what to keep. |
 
 Runtime Python scripts use the standard library; projects supply their own build and test tools. Rail provides [language packs](language-packs/README.md) for C++, Python and TypeScript.
 

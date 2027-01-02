@@ -171,7 +171,7 @@ Plan 阶段确定方案、用例和任务分工，分别落在三份文件里。
 
 ## 6. Rail 有哪些 Skill
 
-Rail 有 **2 个工作流 Skill（`rail-plan`、`rail-run`）和 5 个独立工具 Skill**。`rail-plan` 只做只读规划、草案挑刺与获准落盘交接，`rail-run` 只做获批开工、跨会话恢复与里程碑交付；用户也可以直接使用独立工具，例如只请 AI 评审已有改动。
+Rail 有 **2 个工作流 Skill（`rail-plan`、`rail-run`）和 4 个独立工具 Skill**。`rail-plan` 只做只读规划、草案挑刺与获准落盘交接，`rail-run` 只做获批开工、跨会话恢复与里程碑交付；用户也可以直接使用独立工具，例如只请 AI 评审已有改动。
 
 | Skill | 什么时候用 | 负责到哪里 |
 | --- | --- | --- |
@@ -181,7 +181,6 @@ Rail 有 **2 个工作流 Skill（`rail-plan`、`rail-run`）和 5 个独立工�
 | [rail-fix-bug](../skills/fix-bug/SKILL.md) | 确认缺陷且获准修复 | 复现、定位根因、核查同类路径、修复并验证回归 |
 | [rail-review](../skills/review/SKILL.md) | 需要评审改动 | 收集检查结果和差异，判断是否符合需求，列出问题及未覆盖范围 |
 | [rail-commit](../skills/commit/SKILL.md) | 用户授权提交 | 逐笔核对暂存内容和对应版本的验证记录，提交后报告范围。推送另需授权 |
-| [rail-prune](../skills/prune/SKILL.md) | 里程碑后、反复出错或更换模型时 | 对照任务回放评估规则价值，提出保留、精简或继续调查的建议 |
 
 `owl-qa` 和 `owl-delegate` 是两个外部可选 Skill，分别辅助测试设计与长期用例管理、执行获批的委派。宿主原生子 Agent 则由宿主提供。缺少这些能力时，主 Agent 仍可起草用例并执行普通任务，已指定执行者的卡按[异常处理](#exceptions)判断能否接手。
 
@@ -211,8 +210,7 @@ owl-rail/
 │   ├── init/              接入业务项目
 │   ├── fix-bug/           缺陷复现、修复和回归
 │   ├── review/            代码评审和风险判断
-│   ├── commit/            逐笔验收和提交
-│   └── prune/             规则复盘说明、检查脚本和对照任务样例
+│   └── commit/            逐笔验收和提交
 ├── bin/                   rail 终端命令入口
 ├── scripts/               脚本手册与实现
 │   ├── tools/             安装与命令行入口

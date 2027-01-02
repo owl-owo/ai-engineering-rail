@@ -10,7 +10,7 @@ from scripts.tools import cli
 
 from cases.env.helpers import ROOT
 
-INITIAL_TOOLS = {"init", "review", "commit", "prune"}
+INITIAL_TOOLS = {"init", "review", "commit"}
 TOOLS = INITIAL_TOOLS | {"fix-bug"}
 ENTRIES = {"rail-plan": "plan", "rail-run": "run", **{f"rail-{n}": n for n in TOOLS}}
 HOSTS = (".claude", ".codex")

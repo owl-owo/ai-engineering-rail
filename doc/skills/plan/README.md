@@ -12,7 +12,7 @@
 
 > 用 `rail-plan` 审阅这份现成的重构方案草案，对照当前仓库源码检查遗漏的存量数据、并发和调用方风险。
 
-已有批准计划准备开工或跨会话续做（`rail-run`）、查看看板进度、代码 diff 审查（`rail-review`）、修 Bug（`rail-fix-bug`）、原子提交（`rail-commit`）、项目接入（`rail-init`）或规则剪枝（`rail-prune`），不使用本 Skill。
+已有批准计划准备开工或跨会话续做（`rail-run`）、查看看板进度、代码 diff 审查（`rail-review`）、修 Bug（`rail-fix-bug`）、原子提交（`rail-commit`）或项目接入（`rail-init`），不使用本 Skill。
 
 ## 阅读目录
 

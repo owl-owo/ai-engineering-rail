@@ -25,24 +25,24 @@
    - Frontmatter 仅使用标准 YAML `name` 与 `description`，不引入单宿主专有字段（如 `allowed-tools`、`hooks` 或宏模板）；
    - 运行时脚本仅用 **Python 3 标准库**（零第三方依赖）且须通过 `mypy --strict`。
 2. **插件清单与链接校验**（见 [`scripts/checks/check_plugin.py`](../../scripts/checks/check_plugin.py)）：
-   - `name` 须为小写连字符且与 7 个注册入口精确一致：`rail-plan`、`rail-run`、`rail-init`、`rail-fix-bug`、`rail-review`、`rail-commit`、`rail-prune`；
+   - `name` 须为小写连字符且与 6 个注册入口精确一致：`rail-plan`、`rail-run`、`rail-init`、`rail-fix-bug`、`rail-review`、`rail-commit`；
    - Skill 内每条 `./` 相对链接必须指向真实存在的文件；
    - 必需工作流参考文件（`skills/plan/references/handoff-artifacts.md` 与 `skills/run/references/{delegate,red-green,milestone}.md`）必须存在且非空；
    - 全局规则 [`rules/AGENTS.md`](../../rules/AGENTS.md) 严控 `≤ 40 行` 且 `≤ 24 KB`，单 Skill 细节不得上浮。
 3. **独立工具解耦红线**（见 [`tests/cases/test_m4_delivery.py`](../../tests/cases/test_m4_delivery.py)）：
-   - 4 个独立工具（`fix-bug`、`commit`、`review`、`prune`）的 `SKILL.md` **严禁出现**以下内部耦合词：
+   - 3 个独立工具（`fix-bug`、`commit`、`review`）的 `SKILL.md` **严禁出现**以下内部耦合词：
      `kanban/`、`BOARD.md`、`owl-rail`、`rail-plan`、`rail-run`、`任务卡`、`看板`、`原卡`、`按卡`、`卡号`、`CARD_ID`、`workflow/failure_limit`。
    - 描述下游交接时使用通用工程术语（如“上游调用方”“独立代码审查”），不耦合内部工作流机制。
 4. **语种分离与安全锁**：
    - 运行时 `skills/<name>/`（`description`、正文与 `references/`）统一使用**纯英文**，并在正文要求按用户提问语种回复（`Always reply in the user's language`）；
    - 人类阅读用中文入口与译本统一放在 `doc/skills/<name>/`（如 `README.md`、`guide-zh.md`），**严禁命名为 `SKILL.md`**，且 `skills/` 运行时文件**严禁链接到 `doc/skills/`**；维护时先改英文权威源再同步中文译本；
-   - 禁止删弱旧测试断言或注入 `skip` / `only` / `xfail`；禁止将 `[SAFETY-LOCK]` 规则列为删减或消融候选。
+   - 禁止删弱旧测试断言或注入 `skip` / `only` / `xfail`；禁止删弱或移除 `[SAFETY-LOCK]` 规则。
 
 ---
 
 ## 3. 多步骤工程 SOP 默认参考骨架（默认起点，非死律）
 
-面向 `fix-bug`、`review`、`commit`、`init`、`prune` 等多步骤工程 SOP，默认参考以下 6 段结构；若目标 Skill 更适合极简形态（如路由入口 `rail-run`），允许说明理由后偏离，严禁为了凑章节写空话：
+面向 `plan`、`fix-bug`、`review`、`commit`、`init` 等多步骤工程 SOP，默认参考以下 6 段结构；若目标 Skill 更适合极简形态（如路由入口 `rail-run`），允许说明理由后偏离，严禁为了凑章节写空话：
 
 - `Scope & Triage`（适用与分档）
 - `Core Guardrails`（核心红线）
@@ -69,4 +69,4 @@
 
 1. **自动化门禁与防漏检**：运行 `bash scripts/checks/check_all.sh`，确认 `check_plugin.py`、解耦测试与全部 Must-Keep 不变量零退化。
 2. **瘦身与下沉核查（Diet Pass）**：确认无 >150 字符密排长段、无步骤剧透型 `description`、运行时 `skills/<name>/` 零中文残留与零禁用耦合词，且体量无无益膨胀。
-3. **触发与行为评测（Eval Pass）**：跑 20 题中英用户提问的正反触发评测验证纯英文 `description` 的跨语种命中率，再跑 2–3 个真实任务新旧对照（参考 [`doc/evaluation.md`](../evaluation.md) 与 [`rail-prune`](../../skills/prune/SKILL.md)），确认行为无退化、Token 合理后定稿。
+3. **触发与行为评测（Eval Pass）**：跑 20 题中英用户提问的正反触发评测验证纯英文 `description` 的跨语种命中率，再跑 2–3 个真实任务新旧对照（使用 `skill-creator` 评测框架并参考 [`doc/evaluation.md`](../evaluation.md)），确认行为无退化、Token 合理后定稿。

@@ -6,7 +6,7 @@ description: >-
   initializing a repository with `rail init`, filling missing onboarding
   files, or wiring existing CI/build checks into project rules. Do not use
   for installing the plugin into host user directories, feature planning,
-  code review, bug fixing, atomic commits, or prompt rule pruning.
+  code review, bug fixing, or atomic commits.
 ---
 
 # rail-init: Minimal Repository Onboarding

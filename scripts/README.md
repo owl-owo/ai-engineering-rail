@@ -101,7 +101,7 @@ flowchart LR
 
 **`rail check` 检查目标项目。** 它通过 `cli.py` 找到适用的 `language-packs/`，再由语言包的 `runner.py` 运行该项目需要的工具。例如，TypeScript 语言包的执行器本身是 Python 脚本，但它负责调用 TypeScript 项目的检查工具；这不意味着目标项目变成了 Python 项目。`check_all.sh` 中对这些 Python 脚本的代码检查，与 `rail check` 使用它们检查目标项目，是两件事。
 
-这里收录 scripts/ 的 10 个脚本，以及调用链上的 CLI 启动器、3 个语言 runner 和 2 个复盘脚本。语言识别优先收集所有配置命中项，没有配置命中时才按源码识别。每一节都可以从脚本名追到触发它的 Skill、输入、写入位置、停止条件和适用的[工作流场景](../tests/README.md)。想先看设计背景，请读[工作流设计](../doc/workflow.md)。
+这里收录 scripts/ 的 10 个脚本，以及调用链上的 CLI 启动器与 3 个语言 runner。语言识别优先收集所有配置命中项，没有配置命中时才按源码识别。每一节都可以从脚本名追到触发它的 Skill、输入、写入位置、停止条件和适用的[工作流场景](../tests/README.md)。想先看设计背景，请读[工作流设计](../doc/workflow.md)。
 
 ## 按问题定位入口
 
@@ -117,7 +117,7 @@ flowchart LR
 | 第四关出现 `PLUGIN-INVALID` | [check_plugin.py](#validator) | 插件自身门禁 | 读取清单、规则和资源，实际调用钩子命令 |
 | `[1/6]` 到 `[6/6]`、CI 失败 | [check_all.sh](#gate) | 插件开发者、CI，或在本仓库使用 rail-run / rail-commit | 执行插件验收，指定卡号时管理该卡计数 |
 
-还可以直接查[语言包执行顺序](#packs)、[体检与消融](#prune)、[排障速查](#troubleshooting)。工作流入口为 `rail-plan` 与 `rail-run`，独立工具带 `rail-` 前缀。没有 `rail-run.py` 或 `rail-commit.py`，这些流程由宿主读说明后组合命令。
+还可以直接查[语言包执行顺序](#packs)、[排障速查](#troubleshooting)。工作流入口为 `rail-plan` 与 `rail-run`，独立工具带 `rail-` 前缀。没有 `rail-run.py` 或 `rail-commit.py`，这些流程由宿主读说明后组合命令。
 
 ## 先确认命令在哪个目录工作
 
@@ -145,7 +145,7 @@ bash "$RAIL_ROOT/bin/rail" --help
 
 [源码](tools/install.sh) · [安装测试](../tests/cases/test_m1_entry.py) · [两种清单](../plugin.json)与[Claude Code 清单](../.claude-plugin/plugin.json)
 
-`rail-init` 负责业务项目。要让宿主先发现这七个 Skill，安装器完成的是另一次、作用于用户目录的操作。
+`rail-init` 负责业务项目。要让宿主先发现这六个 Skill，安装器完成的是另一次、作用于用户目录的操作。
 
 ```bash
 bash scripts/tools/install.sh --help
@@ -162,13 +162,13 @@ bash scripts/tools/install.sh --target codex --uninstall
 | 目标 | 安装或升级时 | 卸载时 |
 | --- | --- | --- |
 | Antigravity | `~/.gemini/config/plugins/owl-rail` 链到插件根目录，随包提供 [hooks.json](../hooks.json) | 移除指向该源码路径的插件链接 |
-| Claude Code | `~/.claude/rules/owl-rail.md` 链到 [rules/AGENTS.md](../rules/AGENTS.md)，`~/.claude/skills/` 链到 rail-plan、rail-run 和五个独立工具。在 `~/.claude/settings.json` 中注册 PreToolUse 钩子 | 仅移除本安装路径的规则链接、Skill 链接和匹配的单命令钩子，保留个人规则 |
-| Codex | `~/.codex/skills/` 链到 rail-plan、rail-run 和五个独立工具。将 [rules/AGENTS.md](../rules/AGENTS.md) 内容复制到 `~/.codex/AGENTS.md` 的起止标记之间 | 移除匹配链接及标记区块。此路径没有安装 PreToolUse |
+| Claude Code | `~/.claude/rules/owl-rail.md` 链到 [rules/AGENTS.md](../rules/AGENTS.md)，`~/.claude/skills/` 链到 rail-plan、rail-run 和四个独立工具。在 `~/.claude/settings.json` 中注册 PreToolUse 钩子 | 仅移除本安装路径的规则链接、Skill 链接和匹配的单命令钩子，保留个人规则 |
+| Codex | `~/.codex/skills/` 链到 rail-plan、rail-run 和四个独立工具。将 [rules/AGENTS.md](../rules/AGENTS.md) 内容复制到 `~/.codex/AGENTS.md` 的起止标记之间 | 移除匹配链接及标记区块。此路径没有安装 PreToolUse |
 | 共享 CLI | `~/.local/bin/rail` 链到 [bin/rail](../bin/rail) | **单端卸载也会尝试移除共享 CLI 链接**。若其他端还要使用，从同一源码路径为保留端重新运行安装器 |
 
 安装和卸载只管理当前品牌。旧品牌的插件链接、规则和标记块不再自动迁移，仍有旧安装时先用对应版本卸载。
 
-安装前会逐个检查七个 Skill 入口文件和选中宿主的 Skill 同名链接。发现外部链接就停止，保留用户原链接。升级或卸载时仅清理指向本安装目录的旧入口链接，其他来源的同名链接保留。升级后在新会话核实规则、入口和实际调用。
+安装前会逐个检查六个 Skill 入口文件和选中宿主的 Skill 同名链接。发现外部链接就停止，保留用户原链接。升级或卸载时仅清理指向本安装目录的旧入口链接，其他来源的同名链接保留。升级后在新会话核实规则、入口和实际调用。
 
 **维护时注意**　`link_dir` 和 `unlink_dir` 比较的是 `readlink` 返回的目标字符串。其他来源的链接不会被接管，真实文件也不会被覆盖为链接。`sync_skills` 会清理指向本安装路径的语言专项 Skill 链接。移动源码目录前需考虑现有链接和钩子里的绝对路径。`settings.json.bak` 是单份备份，多次操作可能更新它。安装器不负责删除项目里已经生成的 Makefile 和规则链接。
 
@@ -177,7 +177,7 @@ bash scripts/tools/install.sh --target codex --uninstall
 
 [Claude Code 用户级规则](https://code.claude.com/docs/en/memory)适用于这台机器上使用该配置的各个项目。Rail 使用默认目录 `~/.claude/`。如果你自定义了 `CLAUDE_CONFIG_DIR`，请核对实际配置目录，当前安装器只写默认位置。
 
-1. 在插件仓库根目录运行 `bash scripts/tools/install.sh --target claude-code`。安装器会同步规则链接、七个 Skill 和钩子。升级时会将同一源码目录下的旧单命令钩子迁移到 `scripts/checks/check_tool.py`，保留其他来源的钩子。
+1. 在插件仓库根目录运行 `bash scripts/tools/install.sh --target claude-code`。安装器会同步规则链接、六个 Skill 和钩子。升级时会将同一源码目录下的旧单命令钩子迁移到 `scripts/checks/check_tool.py`，保留其他来源的钩子。
 2. 用 `readlink ~/.claude/rules/owl-rail.md` 核对目标。它应指向当前检出目录中的 `rules/AGENTS.md`。这份规则没有路径限制，适用于整个会话。以后在同一路径更新源文件，启动新会话即可读取，无须再复制到 `CLAUDE.md`。
 3. 在另一个项目启动 Claude Code，运行 `/context all`，查看 Memory files 中是否有 Rail 的规则。宿主可能显示解析后的源路径。排查时也可查看 [InstructionsLoaded 事件](https://code.claude.com/docs/en/hooks#instructionsloaded)，预期 `memory_type` 为 `User`、`load_reason` 为 `session_start`。Skill 出现在列表里只能证明 Skill 已被发现。
 4. 从同一检出目录运行 `bash scripts/tools/install.sh --target claude-code --uninstall` 卸载。即使规则源已丢失，只要链接仍指向本安装路径，安装器也会清理它。个人 `CLAUDE.md` 和其他规则会保留。请留意上表中的共享 CLI 行为。
@@ -411,10 +411,10 @@ CI 通过 `RAIL_GUARD_BASE` 指定完整基准提交，额外检查它与 `HEAD`
 | 两份插件清单 | 文件存在、JSON 可解析、有非空 name | 两端版本一致、实际宿主可发现 |
 | 根级 `hooks.json` | 检查结构，并在插件根目录用模拟的 `echo ok` 请求运行配置中的命令，检查退出码 | 宿主是否发出事件以及 allow / ask / deny 是否符合预期 |
 | `rules/AGENTS.md` | 不超过 40 行且不超过 24,000 字节 | 规则是否有效、是否重复 |
-| `skills/*/SKILL.md` | 简化解析 frontmatter，名称格式、唯一性、精确七个名称、非空描述、匹配的 `./` 相对资源链接 | 完整 YAML 语法、所有跨目录文档链接和 Skill 触发质量 |
+| `skills/*/SKILL.md` | 简化解析 frontmatter，名称格式、唯一性、精确六个名称、非空描述、匹配的 `./` 相对资源链接 | 完整 YAML 语法、所有跨目录文档链接和 Skill 触发质量 |
 | 语言包 | 内置三包及其他发现的包具备非空 `runner.py`、`checklist.md`、`resources/Makefile.tpl` | runner 运行结果、工具缺失时的行为、混合语言场景 |
 
-这里会真实执行来自钩子配置的命令。检查陌生分支前先看配置变化。新增一种语言通常不需要改七个 Skill 的固定集合。若要改变核心 Skill 集合，必须同步安装器、校验器和测试预期。
+这里会真实执行来自钩子配置的命令。检查陌生分支前先看配置变化。新增一种语言通常不需要改六个 Skill 的固定集合。若要改变核心 Skill 集合，必须同步安装器、校验器和测试预期。
 
 <a id="gate"></a>
 ## 8. check_all.sh 如何验收 Rail 自身
@@ -482,35 +482,8 @@ bash scripts/checks/check_all.sh
 
 实证入口是[任务状态机示例](../tests/agent/projects/typescript/README.md)。返回非法状态能由类型检查发现，而返回合法但错误的状态，要靠业务测试才能发现。这正是同时保留两层检查的原因。
 
-<a id="prune"></a>
-## 10. 顺着 rail-prune 读两个复盘脚本
-
-[rail-prune](../skills/prune/SKILL.md) · [命令与任务格式](../skills/prune/README.md)
-
-### prompt_audit.py 先找候选问题
-
-[源码](../skills/prune/scripts/prompt_audit.py) 在目标目录递归寻找 AGENTS.md、CLAUDE.md、SKILL.md，过滤部分环境和缓存目录。汇总文件体积、发现的工具和可能失效的引用，提示部分重复规则和缺少来源的长规则。运行时不改规则文件。
-
-```bash
-python3 "$RAIL_ROOT/skills/prune/scripts/prompt_audit.py" "$PROJECT" --json
-```
-
-`findings` 中每条提示含等级、文件、行号及说明。正常生成报告返回 0，即使报告里有 ERROR，也要读内容。根项目 AGENTS.md 或 CLAUDE.md 的 30 行、4,096 字节是体检建议，区别于插件 `rules/AGENTS.md` 的 40 行和 24,000 字节硬限制。路径提示可能来自示例或占位符，先验证再修改。
-
-### ablation_eval.py 比较删掉一句规则前后发生了什么
-
-[源码](../skills/prune/scripts/ablation_eval.py) · [任务 JSON 模板](../skills/prune/resources/ablation_tasks.example.json)
-
-1. 前提是可信的 Git 项目、真实任务、已核对的执行命令和验收命令。`load_tasks` 读取 id、prompt、verify_cmd、runs 等字段。`run_ablation` 在创建工作区前把基线和完成版本解析到具体提交。
-2. 基线和候选使用目标仓库**当前的规则文件内容**。每轮任务代码从 `base_commit` 建立独立的临时 worktree。候选组只删除第一次精确匹配的文本。命中保护标记或受保护章节会拒绝删除。回放前确认规则文件本身没有意外的本地变更。
-3. 每次先执行 `--runner-cmd`。若同时提供 `done_commit` 和 `test_files`，再从完成版本恢复指定测试，最后执行 `verify_cmd`。记录三步退出码，全部为 0 才记作本次通过。每轮结束尝试清理工作区。worktree 不能隔离网络、数据库或其他共享服务。
-4. `decide_verdict` 按任务 ID 和轮次配对。先排除结果缺失、执行器或测试恢复异常。有效配对中只要出现通过变失败就 KEEP。基线零通过、候选仍有未解决失败时 INVESTIGATE。无回退、基线有通过且候选全部通过才给 CUT。
-5. 正常完成时读取报告中的 `verdict`，退出 0 不代表建议删除。CUT 仍是待人复核的建议，脚本不会改主工作树里的规则。候选若在保护区，应在启动任何回放前排除，因为实现先跑基线组。
-
-逐个回放已有任务与验证 Skill 在自然语言下是否正确触发是不同的问题。后者可参考 [Skill 评测设计](../doc/evaluation.md)，不属于当前两个脚本的输出。
-
 <a id="troubleshooting"></a>
-## 11. 从现象反查调用链
+## 10. 从现象反查调用链
 
 | 现场现象 | 先查哪里 | 接下来怎么办 |
 | --- | --- | --- |
@@ -522,6 +495,5 @@ python3 "$RAIL_ROOT/skills/prune/scripts/prompt_audit.py" "$PROJECT" --json
 | `review` 返回 2 | 检查有无 `INCOMPLETE` 和前置工具报错 | 有标记时补审文件，否则先处理参数或工具失败 |
 | `GUARD-BLOCKED` 后不清楚是哪套保护 | [差异保护表](#guard) | 根据 `[5/6]` 或 `rail check` 入口，定位插件测试或语言包，再读双层差异 |
 | 显示 `[skip]` 却返回 0 | [语言包分支](#packs)、授权状态 | 记录缺口。卡片要求该步骤时，补齐工具或前提后重新验证 |
-| 消融返回 0，两组却都失败 | [判定逻辑](#prune) | 读 `verdict` 和每轮三项退出码，先让基线可用再评估 |
 
 定位到具体模块后，可在插件根运行 `uv run pytest -q tests/cases/test_m3_run.py` 等对应测试，最后按[六项门禁](#gate)核对整体影响。

@@ -7,8 +7,8 @@ description: >-
   reviewing a technical plan draft, or saving approved `kanban/PLAN.md`,
   `TEST.md`, and `BOARD.md` handoff files — in standalone sessions or native
   Plan mode. Do not use for executing approved tasks, resuming cards, status
-  queries, code review of diffs, bug fixing, atomic commits, repo onboarding,
-  or prompt rule pruning.
+  queries, code review of diffs, bug fixing, atomic commits, or repo
+  onboarding.
 ---
 
 # rail-plan: Code-Verified Planning & Handoff

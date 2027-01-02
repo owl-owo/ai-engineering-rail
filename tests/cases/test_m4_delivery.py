@@ -314,8 +314,8 @@ def test_m4_03_done_cannot_prove_a_different_version(project, approved, tmp_path
     assert " - UI-T3" in run(project, "npm", "test", success=False)
 
 
-def test_m4_04_independent_tools_do_not_require_dispatch_context(repo):
-    for name in ("fix-bug", "commit", "review", "prune"):
+def test_m4_04_independent_tools_do_not_require_dispatch_context():
+    for name in ("fix-bug", "commit", "review"):
         guide = (ROOT / "skills" / name / "SKILL.md").read_text()
         for internal in (
             "kanban/",
@@ -332,10 +332,3 @@ def test_m4_04_independent_tools_do_not_require_dispatch_context(repo):
             "workflow/failure_limit",
         ):
             assert internal not in guide, (name, internal)
-    # Incidental project files must not influence an independent prompt audit.
-    board = repo / "kanban/BOARD.md"
-    board.parent.mkdir()
-    board.write_text("## Blocked\n- **`UI-02` confidential-content**\n")
-    audit = ROOT / "skills/prune/scripts/prompt_audit.py"
-    output = run(repo, sys.executable, audit, repo)
-    assert "confidential-content" not in output and "BLOCKED_HOTSPOT" not in output

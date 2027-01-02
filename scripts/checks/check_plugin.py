@@ -214,7 +214,6 @@ def validate_plugin(plugin_dir: Path) -> list[str]:
             "rail-fix-bug",
             "rail-review",
             "rail-commit",
-            "rail-prune",
         }
         if seen_names != expected:
             errors.append(f"Skill mismatch: {sorted(seen_names ^ expected)}")

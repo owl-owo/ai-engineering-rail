@@ -41,5 +41,5 @@ and where raw evidence lives.
   (e.g., repeatedly running identical gates on the same snapshot).
 - List missing regression tests, candidate rule updates, and open watch items
   linked to task IDs or fingerprints, distinguishing project-specific notes
-  from reusable lessons. Hand off rule candidates to `rail-prune` before
+  from reusable lessons. Propose rule updates for human review before
   changing any rule files.
